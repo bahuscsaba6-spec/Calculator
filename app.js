@@ -5,23 +5,27 @@
   const resultEl   = document.getElementById('result');
   const exprEl     = document.getElementById('expression');
   const keypad     = document.getElementById('keypad');
-  const historyBtn = document.getElementById('historyBtn');
   const drawer     = document.getElementById('drawer');
-  const overlay    = document.getElementById('drawerOverlay');
+  const overlay    = document.getElementById('overlay');
   const closeBtn   = document.getElementById('closeDrawer');
   const historyList= document.getElementById('historyList');
   const historyEmpty = document.getElementById('historyEmpty');
   const clearHistoryBtn = document.getElementById('clearHistory');
+  const menuBtn    = document.getElementById('menuBtn');
+  const gridBtn    = document.getElementById('gridBtn');
+  const sciBtn     = document.getElementById('sciBtn');
+  const collapseBtn= document.getElementById('collapseBtn');
 
   /* ---------- State ---------- */
-  let current = '0';      // текущее вводимое число (строка)
-  let prev = null;        // предыдущий операнд (число)
-  let op = null;          // оператор: + − × ÷
-  let overwrite = false;  // следующая цифра заменит current
+  let current = '0';
+  let prev = null;
+  let op = null;
+  let overwrite = false;
   let history = [];
-  const STORAGE_KEY = 'calc_history_v1';
+  let sciMode = false;
+  const STORAGE_KEY = 'calc_history_v2';
 
-  /* ---------- Vibration helper ---------- */
+  /* ---------- Vibration ---------- */
   const vibrate = (ms = 10) => {
     if (navigator.vibrate) navigator.vibrate(ms);
   };
@@ -34,7 +38,6 @@
     if (abs >= 1e12 || (abs < 1e-9 && abs > 0)) {
       return num.toExponential(6).replace(/\.?0+e/, 'e');
     }
-    // округление до 10 значащих
     let str = parseFloat(num.toPrecision(12)).toString();
     if (str.length > 14) str = parseFloat(num.toPrecision(9)).toString();
     return str.replace('.', ',');
@@ -51,13 +54,22 @@
 
   /* ---------- Core logic ---------- */
   function updateDisplay() {
-    exprEl.textContent = (prev !== null && op) 
-      ? `${formatNumber(prev)} ${op}` 
+    exprEl.textContent = (prev !== null && op)
+      ? `${formatNumber(prev)} ${op}`
       : '';
     setResult(current);
   }
 
   function inputNumber(n) {
+    if (n === '00') {
+      if (overwrite) { current = '0'; overwrite = false; }
+      else if (current !== '0' && current.replace('-', '').replace(',', '').length < 10) {
+        current += '00';
+      }
+      updateDisplay();
+      return;
+    }
+
     if (overwrite) {
       current = n;
       overwrite = false;
@@ -88,14 +100,11 @@
 
   function percent() {
     const val = parseCurrent();
-    // если есть оператор — процент от предыдущего
     if (prev !== null && op) {
-      current = formatNumber(prev * val / 100).replace(',', '.');
-      current = current.replace('.', ',');
+      current = formatNumber(prev * val / 100);
     } else {
       current = formatNumber(val / 100);
     }
-    // нормализация: убираем возможные артефакты
     current = current.replace('.', ',');
     updateDisplay();
   }
@@ -123,7 +132,6 @@
     const val = parseCurrent();
 
     if (prev !== null && op && !overwrite) {
-      // вычисляем промежуточный результат
       const res = calculate(prev, val, op);
       if (res === null) return;
       prev = res;
@@ -199,7 +207,7 @@
       return;
     }
     historyEmpty.style.display = 'none';
-    history.forEach((item, i) => {
+    history.forEach((item) => {
       const li = document.createElement('li');
       li.className = 'history-item';
       li.innerHTML = `<div class="history-expr">${item.expr} =</div>
@@ -221,14 +229,35 @@
   function openDrawer() {
     drawer.classList.add('open');
     overlay.classList.add('open');
-    drawer.setAttribute('aria-hidden', 'false');
     vibrate(10);
   }
   function closeDrawer() {
     drawer.classList.remove('open');
     overlay.classList.remove('open');
-    drawer.setAttribute('aria-hidden', 'true');
   }
+
+  /* ---------- Top buttons ---------- */
+  menuBtn.addEventListener('click', () => { vibrate(10); openDrawer(); });
+
+  gridBtn.addEventListener('click', () => {
+    vibrate(10);
+    // Заглушка под смену раскладки/сетки
+    document.body.classList.toggle('alt-grid');
+  });
+
+  sciBtn.addEventListener('click', () => {
+    vibrate(10);
+    sciMode = !sciMode;
+    // Заглушка под научный режим
+    document.body.classList.toggle('sci-mode', sciMode);
+  });
+
+  collapseBtn.addEventListener('click', () => {
+    vibrate(10);
+    // Заглушка под сворачивание окна
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.().catch(() => {});
+  });
 
   /* ---------- Events ---------- */
   keypad.addEventListener('click', (e) => {
@@ -239,21 +268,17 @@
     vibrate(action === 'equals' ? 16 : 9);
 
     switch (action) {
-      case 'num':     inputNumber(btn.dataset.num); break;
-      case 'dot':     inputDot(); break;
-      case 'clear':   clearAll(); break;
-      case 'sign':    toggleSign(); break;
-      case 'percent': percent(); break;
-      case 'op':      applyOperator(btn.dataset.op); break;
-      case 'equals':  equals(); break;
+      case 'num':       inputNumber(btn.dataset.num); break;
+      case 'dot':       inputDot(); break;
+      case 'clear':     clearAll(); break;
+      case 'percent':   percent(); break;
+      case 'backspace': backspace(); break;
+      case 'op':        applyOperator(btn.dataset.op); break;
+      case 'equals':    equals(); break;
     }
   });
 
-  // Backspace — длинное нажатие на AC или кнопка удаления по свайпу?
-  // Добавим: двойной тап по результату = backspace для удобства
-  resultEl.addEventListener('dblclick', () => { vibrate(10); backspace(); });
-
-  // Клавиатура (desktop / bluetooth)
+  // Клавиатура
   window.addEventListener('keydown', (e) => {
     const k = e.key;
     if (/^[0-9]$/.test(k)) { vibrate(9); inputNumber(k); }
@@ -268,7 +293,6 @@
     else if (k === '%') { vibrate(9); percent(); }
   });
 
-  historyBtn.addEventListener('click', openDrawer);
   closeBtn.addEventListener('click', closeDrawer);
   overlay.addEventListener('click', closeDrawer);
   clearHistoryBtn.addEventListener('click', () => {
@@ -278,27 +302,10 @@
     renderHistory();
   });
 
-  // Свайп для открытия/закрытия шторки (жест от левого края)
-  let touchStartX = 0, touchStartY = 0;
-  document.addEventListener('touchstart', (e) => {
-    touchStartX = e.touches[0].clientX;
-    touchStartY = e.touches[0].clientY;
-  }, { passive: true });
-
-  document.addEventListener('touchend', (e) => {
-    const dx = e.changedTouches[0].clientX - touchStartX;
-    const dy = e.changedTouches[0].clientY - touchStartY;
-    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 60) {
-      if (dx > 0 && touchStartX < 30) openDrawer();        // свайп от левого края
-      if (dx < 0 && drawer.classList.contains('open')) closeDrawer();
-    }
-  }, { passive: true });
-
   /* ---------- Init ---------- */
   loadHistory();
   updateDisplay();
 
-  // Регистрация Service Worker
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
