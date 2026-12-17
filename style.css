@@ -43,16 +43,16 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
 .round-btn:active { transform: scale(.92); }
 
 .sci-btn {
-  display: grid;
-  grid-template-columns: auto auto;
-  place-content: center;
-  justify-items: center;
-  align-items: center;
-  line-height: 0.95;
-  font-size: 15px;
-  font-weight: 500;
-  padding: 0;
-  gap: 0 1px;
+  display: grid !important;
+  grid-template-columns: auto auto !important;
+  place-content: center !important;
+  justify-items: center !important;
+  align-items: center !important;
+  line-height: 0.9 !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  padding: 0 !important;
+  gap: 0 1px !important;
 }
 
 .display-area {
