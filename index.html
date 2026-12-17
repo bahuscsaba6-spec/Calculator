@@ -1,1 +1,82 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Калькулятор">
+  <meta name="description" content="Минималистичный калькулятор">
+  <title>Калькулятор</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <button class="icon-btn" id="historyBtn" aria-label="История">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7"/>
+          <polyline points="3 4 3 9 8 9"/>
+          <polyline points="12 7 12 12 15 14"/>
+        </svg>
+      </button>
+      <span class="brand">Калькулятор</span>
+      <span class="spacer"></span>
+    </header>
 
+    <main class="display-area">
+      <div class="expression" id="expression"></div>
+      <div class="result" id="result">0</div>
+    </main>
+
+    <section class="keypad" id="keypad">
+      <button class="key key-fn" data-action="clear">AC</button>
+      <button class="key key-fn" data-action="sign">+/−</button>
+      <button class="key key-fn" data-action="percent">%</button>
+      <button class="key key-op" data-action="op" data-op="÷">÷</button>
+
+      <button class="key key-num" data-action="num" data-num="7">7</button>
+      <button class="key key-num" data-action="num" data-num="8">8</button>
+      <button class="key key-num" data-action="num" data-num="9">9</button>
+      <button class="key key-op" data-action="op" data-op="×">×</button>
+
+      <button class="key key-num" data-action="num" data-num="4">4</button>
+      <button class="key key-num" data-action="num" data-num="5">5</button>
+      <button class="key key-num" data-action="num" data-num="6">6</button>
+      <button class="key key-op" data-action="op" data-op="−">−</button>
+
+      <button class="key key-num" data-action="num" data-num="1">1</button>
+      <button class="key key-num" data-action="num" data-num="2">2</button>
+      <button class="key key-num" data-action="num" data-num="3">3</button>
+      <button class="key key-op" data-action="op" data-op="+">+</button>
+
+      <button class="key key-num key-zero" data-action="num" data-num="0">0</button>
+      <button class="key key-num" data-action="dot">.</button>
+      <button class="key key-eq" data-action="equals">=</button>
+    </section>
+  </div>
+
+  <!-- Шторка истории -->
+  <div class="drawer-overlay" id="drawerOverlay"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <h2>История</h2>
+      <button class="icon-btn" id="closeDrawer" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="6" y1="6" x2="18" y2="18"/>
+          <line x1="18" y1="6" x2="6" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="drawer-body">
+      <ul class="history-list" id="historyList"></ul>
+      <p class="history-empty" id="historyEmpty">Пока пусто</p>
+    </div>
+    <button class="clear-history" id="clearHistory">Очистить историю</button>
+  </aside>
+
+  <script src="app.js"></script>
+</body>
+</html>
