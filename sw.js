@@ -1,5 +1,5 @@
 /* Service Worker — офлайн-кэширование */
-const CACHE = 'calc-v1';
+const CACHE = 'calc-v2';
 const ASSETS = [
   './',
   './index.html',
