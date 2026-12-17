@@ -98,3 +98,6 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
   margin-top: 12px; padding: 14px; border: none; border-radius: 14px;
   background: rgba(255,59,48,.15); color: #ff453a; font-size: 15px; font-weight: 500;
 }
+.key[data-action="backspace"] {
+  padding: 0 6px 4px 0;
+}
