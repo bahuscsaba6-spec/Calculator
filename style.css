@@ -44,13 +44,15 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
 
 .sci-btn {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  place-items: center;
-  line-height: 1;
-  font-size: 11px;
+  grid-template-columns: auto auto;
+  place-content: center;
+  justify-items: center;
+  align-items: center;
+  line-height: 0.95;
+  font-size: 15px;
   font-weight: 500;
-  padding: 6px;
-  gap: 0 2px;
+  padding: 0;
+  gap: 0 1px;
 }
 
 .display-area {
