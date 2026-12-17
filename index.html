@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#121212">
+  <meta name="theme-color" content="#141414">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Калькулятор</title>
@@ -13,11 +13,30 @@
 <body>
   <div class="app">
     <header class="topbar">
-      <button class="round-btn" id="collapseBtn" aria-label="Свернуть">⤡</button>
+      <button class="round-btn" id="collapseBtn" aria-label="Свернуть">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 3 21 3 21 9"/><line x1="21" y1="3" x2="14" y2="10"/>
+          <polyline points="9 21 3 21 3 15"/><line x1="3" y1="21" x2="10" y2="14"/>
+        </svg>
+      </button>
       <div class="spacer"></div>
-      <button class="round-btn" id="sciBtn" aria-label="Научный">√π</button>
-      <button class="round-btn" id="gridBtn" aria-label="Сетка">⊞</button>
-      <button class="round-btn" id="menuBtn" aria-label="Меню">⋮</button>
+      <button class="round-btn sci-btn" id="sciBtn" aria-label="Научный">
+        <span>√</span><span>π</span>
+        <span>e</span><span>=</span>
+      </button>
+      <button class="round-btn" id="gridBtn" aria-label="Сетка">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="4" width="6" height="6" rx="1"/>
+          <rect x="14" y="4" width="6" height="6" rx="1"/>
+          <rect x="4" y="14" width="6" height="6" rx="1"/>
+          <rect x="14" y="14" width="6" height="6" rx="1"/>
+        </svg>
+      </button>
+      <button class="round-btn" id="menuBtn" aria-label="Меню">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+          <circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/>
+        </svg>
+      </button>
     </header>
 
     <main class="display-area">
@@ -28,7 +47,13 @@
     <section class="keypad" id="keypad">
       <button class="key fn" data-action="clear">AC</button>
       <button class="key fn" data-action="percent">%</button>
-      <button class="key fn" data-action="backspace">⌫</button>
+      <button class="key fn" data-action="backspace" aria-label="Стереть">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/>
+          <line x1="12" y1="9" x2="18" y2="15"/>
+          <line x1="18" y1="9" x2="12" y2="15"/>
+        </svg>
+      </button>
       <button class="key op" data-action="op" data-op="÷">÷</button>
 
       <button class="key" data-action="num" data-num="7">7</button>
