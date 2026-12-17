@@ -106,7 +106,7 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
   content: "⌫";
   font-size: clamp(24px, 7vw, 32px);
   position: absolute;
-  left: 50%;
+  left: 52%;
   top: 59%;
   transform: translate(-53%, -52%);
 }
