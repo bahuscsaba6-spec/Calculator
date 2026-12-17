@@ -1,1 +1,21 @@
-
+{
+  "name": "Калькулятор",
+  "short_name": "Калькулятор",
+  "description": "Минималистичный тёмный калькулятор",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "lang": "ru",
+  "categories": ["utilities", "productivity"],
+  "icons": [
+    {
+      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExMCIgZmlsbD0iIzAwMDAwMCIvPjxyZWN0IHg9IjEwMCIgeT0iMTAwIiB3aWR0aD0iMzEyIiBoZWlnaHQ9IjEwMCIgcng9IjI2IiBmaWxsPSIjMWMxYzIyIi8+PHJlY3QgeD0iMTAwIiB5PSIyNDAiIHdpZHRoPSI4MiIgaGVpZ2h0PSI4MiIgcng9IjIyIiBmaWxsPSIjMmMyYzJlIi8+PHJlY3QgeD0iMjE1IiB5PSIyNDAiIHdpZHRoPSI4MiIgaGVpZ2h0PSI4MiIgcng9IjIyIiBmaWxsPSIjMmMyYzJlIi8+PHJlY3QgeD0iMzMwIiB5PSIyNDAiIHdpZHRoPSI4MiIgaGVpZ2h0PSI4MiIgcng9IjIyIiBmaWxsPSIjZmY5ZjBhIi8+PHJlY3QgeD0iMTAwIiB5PSIzNTUiIHdpZHRoPSI4MiIgaGVpZ2h0PSI4MiIgcng9IjIyIiBmaWxsPSIjMmMyYzJlIi8+PHJlY3QgeD0iMjE1IiB5PSIzNTUiIHdpZHRoPSI4MiIgaGVpZ2h0PSI4MiIgcng9IjIyIiBmaWxsPSIjMmMyYzJlIi8+PHJlY3QgeD0iMzMwIiB5PSIzNTUiIHdpZHRoPSI4MiIgaGVpZ2h0PSI4MiIgcng9IjIyIiBmaWxsPSIjMGE4NGZmIi8+PC9zdmc+",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
