@@ -193,3 +193,6 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
 .conv-item svg {
   opacity: .9;
 }
+.icon-calc { display: none; }
+#gridBtn.show-calc .icon-grid { display: none; }
+#gridBtn.show-calc .icon-calc { display: block; }
