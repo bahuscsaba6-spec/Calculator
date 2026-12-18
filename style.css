@@ -196,3 +196,29 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
 .icon-calc { display: none; }
 #gridBtn.show-calc .icon-grid { display: none; }
 #gridBtn.show-calc .icon-calc { display: block; }
+.conv-item {
+  background: transparent;
+  gap: 10px;
+}
+.conv-item svg {
+  width: 68px;
+  height: 68px;
+  padding: 18px;
+  border-radius: 50%;
+  box-sizing: border-box;
+  background: radial-gradient(circle at 30% 25%, #45454a 0%, #2e2e32 55%, #222226 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(255,255,255,.14),
+    inset 0 -2px 4px rgba(0,0,0,.4),
+    0 6px 14px rgba(0,0,0,.55);
+  color: #fff;
+  opacity: 1;
+  transition: transform .1s, filter .1s;
+}
+.conv-item:active {
+  background: transparent;
+}
+.conv-item:active svg {
+  transform: scale(.93);
+  filter: brightness(1.2);
+}
