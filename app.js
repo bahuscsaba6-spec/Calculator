@@ -27,8 +27,10 @@
 
   /* ---------- Vibration ---------- */
   const vibrate = (ms = 10) => {
-    if (navigator.vibrate) navigator.vibrate(ms);
-  };
+  if (!navigator.vibrate) return;
+  const tap = Math.max(6, Math.round(ms * 0.7));
+  navigator.vibrate([tap, 18, tap]);
+};
 
   /* ---------- Helpers ---------- */
   const formatNumber = (num) => {
