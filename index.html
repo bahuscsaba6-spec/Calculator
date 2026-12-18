@@ -7,12 +7,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Калькулятор</title>
-  <link rel="apple-touch-startup-image" href="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
   <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="app">
+    <!-- Верхняя панель -->
     <header class="topbar">
       <button class="round-btn" id="collapseBtn" aria-label="Свернуть">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -25,7 +25,7 @@
         <span>√</span><span>π</span>
         <span>e</span><span>=</span>
       </button>
-      <button class="round-btn" id="gridBtn" aria-label="Сетка">
+      <button class="round-btn" id="gridBtn" aria-label="Конвертер">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <rect x="4" y="4" width="6" height="6" rx="1"/>
           <rect x="14" y="4" width="6" height="6" rx="1"/>
@@ -40,43 +40,116 @@
       </button>
     </header>
 
-    <main class="display-area">
-      <div class="expression" id="expression"></div>
-      <div class="result" id="result">0</div>
-    </main>
+    <!-- Вкладки Калькулятор / Конвертер -->
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-view="calc">Калькулятор</button>
+      <button class="tab" data-view="conv">Конвертер</button>
+    </nav>
 
-    <section class="keypad" id="keypad">
-      <button class="key fn" data-action="clear">AC</button>
-      <button class="key fn" data-action="percent">%</button>
-      <button class="key fn" data-action="backspace" aria-label="Стереть">
-        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/>
-          <line x1="12" y1="9" x2="18" y2="15"/>
-          <line x1="18" y1="9" x2="12" y2="15"/>
-        </svg>
-      </button>
-      <button class="key op" data-action="op" data-op="÷">÷</button>
+    <!-- Вид: Калькулятор -->
+    <div class="view active" id="viewCalc">
+      <main class="display-area">
+        <div class="expression" id="expression"></div>
+        <div class="result" id="result">0</div>
+      </main>
 
-      <button class="key" data-action="num" data-num="7">7</button>
-      <button class="key" data-action="num" data-num="8">8</button>
-      <button class="key" data-action="num" data-num="9">9</button>
-      <button class="key op" data-action="op" data-op="×">×</button>
+      <section class="keypad" id="keypad">
+        <button class="key fn" data-action="clear">AC</button>
+        <button class="key fn" data-action="percent">%</button>
+        <button class="key fn" data-action="backspace" aria-label="Стереть">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/>
+            <line x1="12" y1="9" x2="18" y2="15"/>
+            <line x1="18" y1="9" x2="12" y2="15"/>
+          </svg>
+        </button>
+        <button class="key op" data-action="op" data-op="÷">÷</button>
 
-      <button class="key" data-action="num" data-num="4">4</button>
-      <button class="key" data-action="num" data-num="5">5</button>
-      <button class="key" data-action="num" data-num="6">6</button>
-      <button class="key op" data-action="op" data-op="−">−</button>
+        <button class="key" data-action="num" data-num="7">7</button>
+        <button class="key" data-action="num" data-num="8">8</button>
+        <button class="key" data-action="num" data-num="9">9</button>
+        <button class="key op" data-action="op" data-op="×">×</button>
 
-      <button class="key" data-action="num" data-num="1">1</button>
-      <button class="key" data-action="num" data-num="2">2</button>
-      <button class="key" data-action="num" data-num="3">3</button>
-      <button class="key op" data-action="op" data-op="+">+</button>
+        <button class="key" data-action="num" data-num="4">4</button>
+        <button class="key" data-action="num" data-num="5">5</button>
+        <button class="key" data-action="num" data-num="6">6</button>
+        <button class="key op" data-action="op" data-op="−">−</button>
 
-      <button class="key" data-action="num" data-num="00">00</button>
-      <button class="key" data-action="num" data-num="0">0</button>
-      <button class="key" data-action="dot">.</button>
-      <button class="key eq" data-action="equals">=</button>
-    </section>
+        <button class="key" data-action="num" data-num="1">1</button>
+        <button class="key" data-action="num" data-num="2">2</button>
+        <button class="key" data-action="num" data-num="3">3</button>
+        <button class="key op" data-action="op" data-op="+">+</button>
+
+        <button class="key" data-action="num" data-num="00">00</button>
+        <button class="key" data-action="num" data-num="0">0</button>
+        <button class="key" data-action="dot">.</button>
+        <button class="key eq" data-action="equals">=</button>
+      </section>
+    </div>
+
+    <!-- Вид: Конвертер -->
+    <div class="view" id="viewConv">
+      <main class="conv-area">
+        <div class="conv-grid" id="convGrid">
+          <button class="conv-item" data-conv="currency">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 0 1 7.5 5.2l-3.2 1.1a4.7 4.7 0 0 0-4.3-3v-3.3zM7 12a5 5 0 0 1 4-4.9v3.4A1.7 1.7 0 0 0 9.8 12c0 .7.5 1.3 1.2 1.5v3.4A5 5 0 0 1 7 12zm5 6.9v-3.4c1.3-.2 2.3-1.2 2.5-2.4l3.2-1.1A8 8 0 0 1 12 18.9z"/></svg>
+            <span>Валюта</span>
+          </button>
+          <button class="conv-item" data-conv="length">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="6" width="14" height="12" rx="1"/><path d="M18 12h2M4 10v4M8 10v2M12 10v3M16 10v2"/></svg>
+            <span>Длина</span>
+          </button>
+          <button class="conv-item" data-conv="mass">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4a3 3 0 0 0-3 3h6a3 3 0 0 0-3-3zM5 20l2-10h10l2 10z"/></svg>
+            <span>Масса</span>
+          </button>
+          <button class="conv-item" data-conv="area">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="5" width="14" height="14" rx="1"/><path d="M5 9h4M15 9h4M5 15h4M15 15h4M9 5v4M9 15v4M15 5v4M15 15v4"/></svg>
+            <span>Площадь</span>
+          </button>
+          <button class="conv-item" data-conv="time">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>
+            <span>Время</span>
+          </button>
+          <button class="conv-item" data-conv="finance">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 15l4-4 3 3 4-5 4 4 3-3"/><path d="M3 20h18"/></svg>
+            <span>Финансы</span>
+          </button>
+          <button class="conv-item" data-conv="data">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="6" width="14" height="10" rx="2"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg>
+            <span>Данные</span>
+          </button>
+          <button class="conv-item" data-conv="date">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 4v4M16 4v4M4 10h16"/></svg>
+            <span>Дата</span>
+          </button>
+          <button class="conv-item" data-conv="discount">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12l-8 8-8-8 8-8h8v8z"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/></svg>
+            <span>Скидка</span>
+          </button>
+          <button class="conv-item" data-conv="volume">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
+            <span>Объём</span>
+          </button>
+          <button class="conv-item" data-conv="numeral">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9v6M15 9v6"/></svg>
+            <span>Система счисления</span>
+          </button>
+          <button class="conv-item" data-conv="speed">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 17a8 8 0 1 1 14 0"/><path d="M12 12l4-4"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+            <span>Скорость</span>
+          </button>
+          <button class="conv-item" data-conv="temp">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 14V5a2 2 0 1 1 4 0v9a4 4 0 1 1-4 0z"/></svg>
+            <span>Температура</span>
+          </button>
+          <button class="conv-item" data-conv="bmi">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8M12 8v8"/></svg>
+            <span>ИМТ</span>
+          </button>
+        </div>
+      </main>
+    </div>
   </div>
 
   <div class="overlay" id="overlay"></div>
