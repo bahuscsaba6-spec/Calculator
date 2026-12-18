@@ -252,24 +252,20 @@ sciBtn.addEventListener('click', () => {
 });
 
 // Переключение вкладок и открытие конвертера
-const tabs = document.querySelectorAll('.tab');
 const viewCalc = document.getElementById('viewCalc');
 const viewConv = document.getElementById('viewConv');
+let isConv = false;
 
 function switchView(view) {
-  tabs.forEach(t => t.classList.toggle('active', t.dataset.view === view));
   viewCalc.classList.toggle('active', view === 'calc');
   viewConv.classList.toggle('active', view === 'conv');
 }
 
-tabs.forEach(t => t.addEventListener('click', () => {
-  vibrate(10);
-  switchView(t.dataset.view);
-}));
-
 gridBtn.addEventListener('click', () => {
   vibrate(10);
-  switchView('conv');
+  isConv = !isConv;
+  switchView(isConv ? 'conv' : 'calc');
+  gridBtn.classList.toggle('show-calc', isConv);
 });
 
 // Клик по плиткам конвертера (пока заглушка)
