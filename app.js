@@ -236,30 +236,51 @@
     overlay.classList.remove('open');
   }
 
-  /* ---------- Top buttons ---------- */
-  menuBtn.addEventListener('click', () => { vibrate(10); openDrawer(); });
+/* ---------- Top buttons ---------- */
+menuBtn.addEventListener('click', () => { vibrate(10); openDrawer(); });
 
-  gridBtn.addEventListener('click', () => {
-    vibrate(10);
-    // Заглушка под смену раскладки/сетки
-    document.body.classList.toggle('alt-grid');
-  });
+collapseBtn.addEventListener('click', () => {
+  vibrate(10);
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen?.().catch(() => {});
+});
 
-  sciBtn.addEventListener('click', () => {
-    vibrate(10);
-    sciMode = !sciMode;
-    // Заглушка под научный режим
-    document.body.classList.toggle('sci-mode', sciMode);
-  });
+sciBtn.addEventListener('click', () => {
+  vibrate(10);
+  sciMode = !sciMode;
+  document.body.classList.toggle('sci-mode', sciMode);
+});
 
-  collapseBtn.addEventListener('click', () => {
-    vibrate(10);
-    // Заглушка под сворачивание окна
-    if (document.fullscreenElement) document.exitFullscreen();
-    else document.documentElement.requestFullscreen?.().catch(() => {});
-  });
+// Переключение вкладок и открытие конвертера
+const tabs = document.querySelectorAll('.tab');
+const viewCalc = document.getElementById('viewCalc');
+const viewConv = document.getElementById('viewConv');
 
-  /* ---------- Events ---------- */
+function switchView(view) {
+  tabs.forEach(t => t.classList.toggle('active', t.dataset.view === view));
+  viewCalc.classList.toggle('active', view === 'calc');
+  viewConv.classList.toggle('active', view === 'conv');
+}
+
+tabs.forEach(t => t.addEventListener('click', () => {
+  vibrate(10);
+  switchView(t.dataset.view);
+}));
+
+gridBtn.addEventListener('click', () => {
+  vibrate(10);
+  switchView('conv');
+});
+
+// Клик по плиткам конвертера (пока заглушка)
+document.getElementById('convGrid').addEventListener('click', (e) => {
+  const item = e.target.closest('.conv-item');
+  if (!item) return;
+  vibrate(10);
+  console.log('Открыть раздел:', item.dataset.conv);
+});
+
+/* ---------- Events ---------- */
 keypad.addEventListener('pointerdown', (e) => {
   const btn = e.target.closest('.key');
   if (!btn) return;
@@ -282,30 +303,30 @@ keypad.addEventListener('click', (e) => {
     case 'equals':    equals(); break;
   }
 });
-  
-  // Клавиатура
-  window.addEventListener('keydown', (e) => {
-    const k = e.key;
-    if (/^[0-9]$/.test(k)) { vibrate(9); inputNumber(k); }
-    else if (k === '.' || k === ',') { vibrate(9); inputDot(); }
-    else if (k === '+') { vibrate(9); applyOperator('+'); }
-    else if (k === '-') { vibrate(9); applyOperator('−'); }
-    else if (k === '*') { vibrate(9); applyOperator('×'); }
-    else if (k === '/') { e.preventDefault(); vibrate(9); applyOperator('÷'); }
-    else if (k === 'Enter' || k === '=') { vibrate(14); equals(); }
-    else if (k === 'Escape') { vibrate(9); clearAll(); }
-    else if (k === 'Backspace') { vibrate(9); backspace(); }
-    else if (k === '%') { vibrate(9); percent(); }
-  });
 
-  closeBtn.addEventListener('click', closeDrawer);
-  overlay.addEventListener('click', closeDrawer);
-  clearHistoryBtn.addEventListener('click', () => {
-    vibrate(15);
-    history = [];
-    saveHistory();
-    renderHistory();
-  });
+// Клавиатура
+window.addEventListener('keydown', (e) => {
+  const k = e.key;
+  if (/^[0-9]$/.test(k)) { vibrate(9); inputNumber(k); }
+  else if (k === '.' || k === ',') { vibrate(9); inputDot(); }
+  else if (k === '+') { vibrate(9); applyOperator('+'); }
+  else if (k === '-') { vibrate(9); applyOperator('−'); }
+  else if (k === '*') { vibrate(9); applyOperator('×'); }
+  else if (k === '/') { e.preventDefault(); vibrate(9); applyOperator('÷'); }
+  else if (k === 'Enter' || k === '=') { vibrate(14); equals(); }
+  else if (k === 'Escape') { vibrate(9); clearAll(); }
+  else if (k === 'Backspace') { vibrate(9); backspace(); }
+  else if (k === '%') { vibrate(9); percent(); }
+});
+
+closeBtn.addEventListener('click', closeDrawer);
+overlay.addEventListener('click', closeDrawer);
+clearHistoryBtn.addEventListener('click', () => {
+  vibrate(15);
+  history = [];
+  saveHistory();
+  renderHistory();
+});
 
   /* ---------- Init ---------- */
   loadHistory();
