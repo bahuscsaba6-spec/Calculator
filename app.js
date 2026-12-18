@@ -260,24 +260,29 @@
   });
 
   /* ---------- Events ---------- */
-  keypad.addEventListener('click', (e) => {
-    const btn = e.target.closest('.key');
-    if (!btn) return;
+keypad.addEventListener('pointerdown', (e) => {
+  const btn = e.target.closest('.key');
+  if (!btn) return;
+  const action = btn.dataset.action;
+  vibrate(action === 'equals' ? 16 : 9);
+});
 
-    const action = btn.dataset.action;
-    vibrate(action === 'equals' ? 16 : 9);
+keypad.addEventListener('click', (e) => {
+  const btn = e.target.closest('.key');
+  if (!btn) return;
+  const action = btn.dataset.action;
 
-    switch (action) {
-      case 'num':       inputNumber(btn.dataset.num); break;
-      case 'dot':       inputDot(); break;
-      case 'clear':     clearAll(); break;
-      case 'percent':   percent(); break;
-      case 'backspace': backspace(); break;
-      case 'op':        applyOperator(btn.dataset.op); break;
-      case 'equals':    equals(); break;
-    }
-  });
-
+  switch (action) {
+    case 'num':       inputNumber(btn.dataset.num); break;
+    case 'dot':       inputDot(); break;
+    case 'clear':     clearAll(); break;
+    case 'percent':   percent(); break;
+    case 'backspace': backspace(); break;
+    case 'op':        applyOperator(btn.dataset.op); break;
+    case 'equals':    equals(); break;
+  }
+});
+  
   // Клавиатура
   window.addEventListener('keydown', (e) => {
     const k = e.key;
