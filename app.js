@@ -58,12 +58,11 @@
   const parseCurrent = () => parseFloat(current.replace(/\s/g, '').replace(',', '.')) || 0;
 
   const setResult = (text) => {
-    resultEl.textContent = formatWithSpaces(text);
-    const len = text.length;
-    if (len > 15) resultEl.style.fontSize = 'clamp(26px, 8vw, 42px)';
-    else if (len > 10) resultEl.style.fontSize = 'clamp(34px, 10vw, 54px)';
-    else if (len > 7) resultEl.style.fontSize = 'clamp(44px, 12vw, 68px)';
-    else resultEl.style.fontSize = '';
+    const spaced = formatWithSpaces(text);
+    resultEl.textContent = spaced;
+    const n = text.length;
+    resultEl.classList.toggle('long', n > 10 && n <= 16);
+    resultEl.classList.toggle('xlong', n > 16);
 
     resultEl.classList.remove('pop');
     void resultEl.offsetWidth;
