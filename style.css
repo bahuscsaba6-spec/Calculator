@@ -225,3 +225,6 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
 .key.springing, .round-btn.springing, .conv-item.springing svg {
   animation: springBack 0.35s cubic-bezier(.3, 1.4, .5, 1);
 }
+.key, .round-btn, .conv-item svg {
+  touch-action: none;
+}
