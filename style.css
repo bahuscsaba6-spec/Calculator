@@ -228,3 +228,9 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
 .key, .round-btn, .conv-item svg {
   touch-action: none;
 }
+.key.pressing,
+.round-btn.pressing,
+.conv-item.pressing svg {
+  background: rgba(255, 255, 255, 0.16) !important;
+  filter: brightness(1.2) !important;
+}
