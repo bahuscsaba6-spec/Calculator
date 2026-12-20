@@ -281,7 +281,7 @@ keypad.addEventListener('pointerdown', (e) => {
   const btn = e.target.closest('.key');
   if (!btn) return;
   const action = btn.dataset.action;
-  vibrate(action === 'equals' ? 10 : 5);
+  vibrate(action === 'equals' ? 1 : 1);
 });
 
 keypad.addEventListener('click', (e) => {
