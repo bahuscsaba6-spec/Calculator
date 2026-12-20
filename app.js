@@ -335,48 +335,54 @@
   });
 /* ---------- Liquid press effect ---------- */
 let activeBtn = null;
+let activePointerId = null;
 let startX = 0, startY = 0;
+const MAX_SHIFT = 12;
+const SCALE = 1.18;
 
 function applyPressTransform(btn, dx, dy) {
-  const maxShift = 12;
-  const dist = Math.min(Math.hypot(dx, dy), maxShift);
+  const dist = Math.min(Math.hypot(dx, dy), MAX_SHIFT);
   const angle = Math.atan2(dy, dx);
   const tx = Math.cos(angle) * dist;
   const ty = Math.sin(angle) * dist;
-  btn.style.transform = `translate(${tx}px, ${ty}px) scale(1.18)`;
+  btn.style.transform = `translate(${tx}px, ${ty}px) scale(${SCALE})`;
+}
+
+function releaseBtn(btn) {
+  if (!btn) return;
+  btn.classList.remove('pressing');
+  btn.style.transform = '';
+  btn.classList.add('springing');
+  setTimeout(() => btn.classList.remove('springing'), 380);
 }
 
 document.addEventListener('pointerdown', (e) => {
   const btn = e.target.closest('.key, .round-btn, .conv-item');
   if (!btn) return;
   activeBtn = btn;
+  activePointerId = e.pointerId;
   startX = e.clientX;
   startY = e.clientY;
   btn.classList.add('pressing');
-  btn.style.transform = 'scale(1.18)';
+  btn.style.transform = `scale(${SCALE})`;
+  try { btn.setPointerCapture(e.pointerId); } catch {}
 }, { passive: true });
 
 document.addEventListener('pointermove', (e) => {
-  if (!activeBtn) return;
+  if (!activeBtn || e.pointerId !== activePointerId) return;
   applyPressTransform(activeBtn, e.clientX - startX, e.clientY - startY);
 }, { passive: true });
 
-document.addEventListener('pointerup', () => {
-  if (!activeBtn) return;
+const endHandler = (e) => {
+  if (!activeBtn || (e && e.pointerId !== activePointerId)) return;
   const btn = activeBtn;
   activeBtn = null;
-  btn.classList.remove('pressing');
-  btn.style.transform = '';
-  btn.classList.add('springing');
-  setTimeout(() => btn.classList.remove('springing'), 380);
-}, { passive: true });
+  activePointerId = null;
+  releaseBtn(btn);
+};
 
-document.addEventListener('pointercancel', () => {
-  if (!activeBtn) return;
-  activeBtn.classList.remove('pressing');
-  activeBtn.style.transform = '';
-  activeBtn = null;
-}, { passive: true });
+document.addEventListener('pointerup', endHandler, { passive: true });
+document.addEventListener('pointercancel', endHandler, { passive: true });
   /* ---------- Init ---------- */
   loadHistory();
   updateDisplay();
