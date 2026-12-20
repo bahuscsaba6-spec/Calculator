@@ -382,7 +382,18 @@ const endHandler = (e) => {
 };
 
 document.addEventListener('pointerup', endHandler, { passive: true });
-document.addEventListener('pointercancel', endHandler, { passive: true });
+
+document.addEventListener('pointercancel', () => {
+  // игнорируем, чтобы кнопка не гасла при уводе пальца
+}, { passive: true });
+
+document.addEventListener('touchend', () => {
+  if (!activeBtn) return;
+  const btn = activeBtn;
+  activeBtn = null;
+  activePointerId = null;
+  releaseBtn(btn);
+}, { passive: true });
   /* ---------- Init ---------- */
   loadHistory();
   updateDisplay();
