@@ -15,6 +15,8 @@
   const gridBtn    = document.getElementById('gridBtn');
   const sciBtn     = document.getElementById('sciBtn');
   const collapseBtn= document.getElementById('collapseBtn');
+  const viewCalc   = document.getElementById('viewCalc');
+  const viewConv   = document.getElementById('viewConv');
 
   /* ---------- State ---------- */
   let current = '0';
@@ -23,14 +25,24 @@
   let overwrite = false;
   let history = [];
   let sciMode = false;
+  let isConv = false;
   const STORAGE_KEY = 'calc_history_v2';
 
   /* ---------- Vibration ---------- */
   const vibrate = (ms = 10) => {
-  if (navigator.vibrate) navigator.vibrate(ms);
-};
+    if (navigator.vibrate) navigator.vibrate(ms);
+  };
 
   /* ---------- Helpers ---------- */
+  const formatWithSpaces = (str) => {
+    if (!str || str === 'Ошибка') return str;
+    const neg = str.startsWith('-');
+    const clean = neg ? str.slice(1) : str;
+    const [intPart, decPart] = clean.split(',');
+    const spaced = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    return (neg ? '-' : '') + spaced + (decPart !== undefined ? ',' + decPart : '');
+  };
+
   const formatNumber = (num) => {
     if (!isFinite(num)) return 'Ошибка';
     if (num === 0) return '0';
@@ -40,13 +52,19 @@
     }
     let str = parseFloat(num.toPrecision(12)).toString();
     if (str.length > 14) str = parseFloat(num.toPrecision(9)).toString();
-    return str.replace('.', ',');
+    return formatWithSpaces(str.replace('.', ','));
   };
 
-  const parseCurrent = () => parseFloat(current.replace(',', '.')) || 0;
+  const parseCurrent = () => parseFloat(current.replace(/\s/g, '').replace(',', '.')) || 0;
 
   const setResult = (text) => {
-    resultEl.textContent = text;
+    resultEl.textContent = formatWithSpaces(text);
+    const len = text.length;
+    if (len > 15) resultEl.style.fontSize = 'clamp(26px, 8vw, 42px)';
+    else if (len > 10) resultEl.style.fontSize = 'clamp(34px, 10vw, 54px)';
+    else if (len > 7) resultEl.style.fontSize = 'clamp(44px, 12vw, 68px)';
+    else resultEl.style.fontSize = '';
+
     resultEl.classList.remove('pop');
     void resultEl.offsetWidth;
     resultEl.classList.add('pop');
@@ -63,7 +81,7 @@
   function inputNumber(n) {
     if (n === '00') {
       if (overwrite) { current = '0'; overwrite = false; }
-      else if (current !== '0' && current.replace('-', '').replace(',', '').length < 10) {
+      else if (current !== '0' && current.replace('-', '').replace(',', '').length < 18) {
         current += '00';
       }
       updateDisplay();
@@ -75,7 +93,7 @@
       overwrite = false;
     } else {
       if (current === '0') current = n;
-      else if (current.replace('-', '').replace(',', '').length < 12) {
+      else if (current.replace('-', '').replace(',', '').length < 20) {
         current += n;
       }
     }
@@ -211,7 +229,7 @@
       const li = document.createElement('li');
       li.className = 'history-item';
       li.innerHTML = `<div class="history-expr">${item.expr} =</div>
-                      <div class="history-res">${item.res}</div>`;
+                      <div class="history-res">${formatWithSpaces(item.res)}</div>`;
       li.addEventListener('click', () => {
         vibrate(12);
         current = item.res;
@@ -236,93 +254,86 @@
     overlay.classList.remove('open');
   }
 
-/* ---------- Top buttons ---------- */
-menuBtn.addEventListener('click', () => { vibrate(10); openDrawer(); });
+  /* ---------- Top buttons ---------- */
+  menuBtn.addEventListener('click', () => { vibrate(10); openDrawer(); });
 
-collapseBtn.addEventListener('click', () => {
-  vibrate(10);
-  if (document.fullscreenElement) document.exitFullscreen();
-  else document.documentElement.requestFullscreen?.().catch(() => {});
-});
+  collapseBtn.addEventListener('click', () => {
+    vibrate(10);
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.().catch(() => {});
+  });
 
-sciBtn.addEventListener('click', () => {
-  vibrate(10);
-  sciMode = !sciMode;
-  document.body.classList.toggle('sci-mode', sciMode);
-});
+  sciBtn.addEventListener('click', () => {
+    vibrate(10);
+    sciMode = !sciMode;
+    document.body.classList.toggle('sci-mode', sciMode);
+  });
 
-// Переключение вкладок и открытие конвертера
-const viewCalc = document.getElementById('viewCalc');
-const viewConv = document.getElementById('viewConv');
-let isConv = false;
-
-function switchView(view) {
-  viewCalc.classList.toggle('active', view === 'calc');
-  viewConv.classList.toggle('active', view === 'conv');
-}
-
-gridBtn.addEventListener('click', () => {
-  vibrate(10);
-  isConv = !isConv;
-  switchView(isConv ? 'conv' : 'calc');
-  gridBtn.classList.toggle('show-calc', isConv);
-});
-
-// Клик по плиткам конвертера (пока заглушка)
-document.getElementById('convGrid').addEventListener('click', (e) => {
-  const item = e.target.closest('.conv-item');
-  if (!item) return;
-  vibrate(10);
-  console.log('Открыть раздел:', item.dataset.conv);
-});
-
-/* ---------- Events ---------- */
-keypad.addEventListener('pointerdown', (e) => {
-  const btn = e.target.closest('.key');
-  if (!btn) return;
-  const action = btn.dataset.action;
-  vibrate(action === 'equals' ? 1 : 1);
-});
-
-keypad.addEventListener('click', (e) => {
-  const btn = e.target.closest('.key');
-  if (!btn) return;
-  const action = btn.dataset.action;
-
-  switch (action) {
-    case 'num':       inputNumber(btn.dataset.num); break;
-    case 'dot':       inputDot(); break;
-    case 'clear':     clearAll(); break;
-    case 'percent':   percent(); break;
-    case 'backspace': backspace(); break;
-    case 'op':        applyOperator(btn.dataset.op); break;
-    case 'equals':    equals(); break;
+  function switchView(view) {
+    viewCalc.classList.toggle('active', view === 'calc');
+    viewConv.classList.toggle('active', view === 'conv');
   }
-});
 
-// Клавиатура
-window.addEventListener('keydown', (e) => {
-  const k = e.key;
-  if (/^[0-9]$/.test(k)) { vibrate(9); inputNumber(k); }
-  else if (k === '.' || k === ',') { vibrate(9); inputDot(); }
-  else if (k === '+') { vibrate(9); applyOperator('+'); }
-  else if (k === '-') { vibrate(9); applyOperator('−'); }
-  else if (k === '*') { vibrate(9); applyOperator('×'); }
-  else if (k === '/') { e.preventDefault(); vibrate(9); applyOperator('÷'); }
-  else if (k === 'Enter' || k === '=') { vibrate(14); equals(); }
-  else if (k === 'Escape') { vibrate(9); clearAll(); }
-  else if (k === 'Backspace') { vibrate(9); backspace(); }
-  else if (k === '%') { vibrate(9); percent(); }
-});
+  gridBtn.addEventListener('click', () => {
+    vibrate(10);
+    isConv = !isConv;
+    switchView(isConv ? 'conv' : 'calc');
+    gridBtn.classList.toggle('show-calc', isConv);
+  });
 
-closeBtn.addEventListener('click', closeDrawer);
-overlay.addEventListener('click', closeDrawer);
-clearHistoryBtn.addEventListener('click', () => {
-  vibrate(15);
-  history = [];
-  saveHistory();
-  renderHistory();
-});
+  document.getElementById('convGrid').addEventListener('click', (e) => {
+    const item = e.target.closest('.conv-item');
+    if (!item) return;
+    vibrate(10);
+    console.log('Открыть раздел:', item.dataset.conv);
+  });
+
+  /* ---------- Events ---------- */
+  keypad.addEventListener('pointerdown', (e) => {
+    const btn = e.target.closest('.key');
+    if (!btn) return;
+    const action = btn.dataset.action;
+    vibrate(action === 'equals' ? 10 : 6);
+  });
+
+  keypad.addEventListener('click', (e) => {
+    const btn = e.target.closest('.key');
+    if (!btn) return;
+    const action = btn.dataset.action;
+
+    switch (action) {
+      case 'num':       inputNumber(btn.dataset.num); break;
+      case 'dot':       inputDot(); break;
+      case 'clear':     clearAll(); break;
+      case 'percent':   percent(); break;
+      case 'backspace': backspace(); break;
+      case 'op':        applyOperator(btn.dataset.op); break;
+      case 'equals':    equals(); break;
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    const k = e.key;
+    if (/^[0-9]$/.test(k)) { vibrate(9); inputNumber(k); }
+    else if (k === '.' || k === ',') { vibrate(9); inputDot(); }
+    else if (k === '+') { vibrate(9); applyOperator('+'); }
+    else if (k === '-') { vibrate(9); applyOperator('−'); }
+    else if (k === '*') { vibrate(9); applyOperator('×'); }
+    else if (k === '/') { e.preventDefault(); vibrate(9); applyOperator('÷'); }
+    else if (k === 'Enter' || k === '=') { vibrate(14); equals(); }
+    else if (k === 'Escape') { vibrate(9); clearAll(); }
+    else if (k === 'Backspace') { vibrate(9); backspace(); }
+    else if (k === '%') { vibrate(9); percent(); }
+  });
+
+  closeBtn.addEventListener('click', closeDrawer);
+  overlay.addEventListener('click', closeDrawer);
+  clearHistoryBtn.addEventListener('click', () => {
+    vibrate(15);
+    history = [];
+    saveHistory();
+    renderHistory();
+  });
 
   /* ---------- Init ---------- */
   loadHistory();
