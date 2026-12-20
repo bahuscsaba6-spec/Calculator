@@ -334,19 +334,16 @@
     renderHistory();
   });
 /* ---------- Liquid press effect ---------- */
-const pressables = () => document.querySelectorAll('.key, .round-btn, .conv-item');
-
 let activeBtn = null;
 let startX = 0, startY = 0;
 
 function applyPressTransform(btn, dx, dy) {
-  const maxShift = 10;
+  const maxShift = 12;
   const dist = Math.min(Math.hypot(dx, dy), maxShift);
   const angle = Math.atan2(dy, dx);
   const tx = Math.cos(angle) * dist;
   const ty = Math.sin(angle) * dist;
-  const scale = 1.18;
-  btn.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+  btn.style.transform = `translate(${tx}px, ${ty}px) scale(1.18)`;
 }
 
 document.addEventListener('pointerdown', (e) => {
@@ -361,9 +358,7 @@ document.addEventListener('pointerdown', (e) => {
 
 document.addEventListener('pointermove', (e) => {
   if (!activeBtn) return;
-  const dx = e.clientX - startX;
-  const dy = e.clientY - startY;
-  applyPressTransform(activeBtn, dx, dy);
+  applyPressTransform(activeBtn, e.clientX - startX, e.clientY - startY);
 }, { passive: true });
 
 document.addEventListener('pointerup', () => {
