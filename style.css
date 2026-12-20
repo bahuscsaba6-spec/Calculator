@@ -203,3 +203,25 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
   padding: 0;
   gap: 0 2px;
 }
+/* Желейный отклик кнопок */
+.key, .round-btn, .conv-item svg {
+  transition: transform 0.18s cubic-bezier(.3, 1.6, .5, 1), filter 0.15s;
+  will-change: transform;
+}
+
+.key.pressing, .round-btn.pressing, .conv-item.pressing svg {
+  transition: transform 0.08s ease-out, filter 0.15s;
+  z-index: 5;
+  position: relative;
+}
+
+@keyframes springBack {
+  0%   { transform: var(--pressed-transform, scale(1)); }
+  40%  { transform: scale(1.06); }
+  70%  { transform: scale(0.97); }
+  100% { transform: scale(1); }
+}
+
+.key.springing, .round-btn.springing, .conv-item.springing svg {
+  animation: springBack 0.35s cubic-bezier(.3, 1.4, .5, 1);
+}
