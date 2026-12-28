@@ -30,21 +30,23 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
 .spacer { flex: 1; }
 
 .round-btn {
+  position: relative;
   width: 46px; height: 46px; border-radius: 50%;
   color: #fff; font-size: 17px; font-weight: 500;
   display: grid; place-items: center;
-  transition: transform .1s;
+  border: none;
 }
-.round-btn:pressing { transform: scale(.92); }
 
 .sci-btn {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  place-items: center;
-  line-height: 1;
-  font-size: 11px;
+  grid-template-columns: auto auto;
+  place-content: center;
+  justify-items: center;
+  align-items: center;
+  line-height: 0.9;
+  font-size: 16px;
   font-weight: 500;
-  padding: 6px;
+  padding: 0;
   gap: 0 2px;
 }
 
@@ -80,14 +82,14 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
   gap: 14px; padding: 10px 18px calc(22px + env(safe-area-inset-bottom));
 }
 .key {
+  position: relative;
   aspect-ratio: 1 / 1;
   border-radius: 50%;
   color: #fff;
   font-size: clamp(24px, 7vw, 32px); font-weight: 400;
-  transition: transform .1s, filter .1s;
   display: grid; place-items: center;
+  border: none;
 }
-.key:pressing { transform: scale(.93); filter: brightness(1.2); }
 .key.fn { font-size: clamp(20px, 6vw, 26px); }
 .key.op { font-size: clamp(28px, 8vw, 36px); }
 .key.eq { font-size: clamp(30px, 9vw, 40px); }
@@ -116,9 +118,10 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
 .clear-history {
   margin-top: 12px; padding: 14px; border-radius: 20px;
   color: #ff453a; font-size: 15px; font-weight: 500;
+  border: none;
 }
 
-/* Переключатель вкладок (оставляем на всякий случай) */
+/* Вкладки (скрыты, но пусть будут) */
 .tabs { display: none; }
 
 /* Виды */
@@ -139,16 +142,17 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
   background: transparent; border: none; color: #e6e6e6;
   display: flex; flex-direction: column; align-items: center;
   gap: 10px; font-size: 14px; text-align: center;
-  transition: transform .1s;
 }
-.conv-item:pressing { transform: scale(.92); color: #fff; }
-.conv-item svg { opacity: 1; }
+.conv-item svg {
+  width: 68px; height: 68px; padding: 18px;
+  border-radius: 50%; box-sizing: border-box;
+}
 
 .icon-calc { display: none; }
 #gridBtn.show-calc .icon-grid { display: none; }
 #gridBtn.show-calc .icon-calc { display: block; }
 
-/* Liquid Glass */
+/* Liquid Glass (база) */
 .key,
 .round-btn,
 .conv-item svg {
@@ -160,14 +164,6 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
     0 4px 12px rgba(0, 0, 0, 0.28);
 }
-.key:active,
-.round-btn:active,
-.conv-item:active svg {
-  background: rgba(255, 255, 255, 0.14);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    0 2px 6px rgba(0, 0, 0, 0.2);
-}
 .key.eq {
   background: rgba(255, 159, 10, 0.25);
   border: 1px solid rgba(255, 180, 60, 0.45);
@@ -175,7 +171,6 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
     inset 0 1px 0 rgba(255, 255, 255, 0.3),
     0 4px 14px rgba(255, 159, 10, 0.22);
 }
-.key.eq:active { background: rgba(255, 159, 10, 0.4); }
 .clear-history {
   background: rgba(255, 69, 58, 0.18);
   border: 1px solid rgba(255, 90, 80, 0.35);
@@ -183,64 +178,16 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
     inset 0 1px 0 rgba(255, 255, 255, 0.18),
     0 4px 12px rgba(0, 0, 0, 0.25);
 }
-.clear-history:active { background: rgba(255, 69, 58, 0.32); }
 
+/* ---------- Liquid press effect (JS spring) ---------- */
+.key,
+.round-btn,
 .conv-item svg {
-  width: 68px; height: 68px; padding: 18px;
-  border-radius: 50%; box-sizing: border-box;
-  transition: transform .1s, filter .1s;
-}
-.conv-item:active { background: transparent; }
-.sci-btn {
-  display: grid;
-  grid-template-columns: auto auto;
-  place-content: center;
-  justify-items: center;
-  align-items: center;
-  line-height: 0.9;
-  font-size: 16px;
-  font-weight: 500;
-  padding: 0;
-  gap: 0 2px;
-}
-/* Желейный отклик кнопок */
-.key, .round-btn, .conv-item svg {
-  transition: transform 0.18s cubic-bezier(.3, 1.6, .5, 1), filter 0.15s;
+  touch-action: none;
+  transition: none;
   will-change: transform;
 }
 
-.key.pressing, .round-btn.pressing, .conv-item.pressing svg {
-  transition: transform 0.08s ease-out, filter 0.15s;
-  z-index: 5;
-  position: relative;
-}
-
-@keyframes springBack {
-  0%   { transform: var(--pressed-transform, scale(1)); }
-  40%  { transform: scale(1.06); }
-  70%  { transform: scale(0.97); }
-  100% { transform: scale(1); }
-}
-
-.key.springing, .round-btn.springing, .conv-item.springing svg {
-  animation: springBack 0.35s cubic-bezier(.3, 1.4, .5, 1);
-}
-.key, .round-btn, .conv-item svg {
-  touch-action: none;
-}
-.key.pressing,
-.round-btn.pressing,
-.conv-item.pressing svg {
-  background: rgba(255, 255, 255, 0.16) !important;
-  filter: brightness(1.2) !important;
-}
-.key, .round-btn, .conv-item svg {
-  touch-action: none;
-  transition: none; /* отключаем старые CSS-переходы, теперь всё через JS */
-  will-change: transform;
-}
-
-/* мягкая подсветка под пальцем */
 .key::after,
 .round-btn::after,
 .conv-item svg::after {
