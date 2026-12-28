@@ -333,67 +333,94 @@
     saveHistory();
     renderHistory();
   });
-/* ---------- Liquid press effect ---------- */
+/* ---------- Liquid press effect (spring physics) ---------- */
+const spring = () => ({ at: 0, to: 0, speed: 0 });
+
+const springs = new Map(); // btn -> { press, x, y }
+
+function getSprings(btn) {
+  if (!springs.has(btn)) {
+    springs.set(btn, { press: spring(), x: spring(), y: spring() });
+  }
+  return springs.get(btn);
+}
+
+function stepSpring(s) {
+  s.speed += (s.to - s.at) * 0.005 - s.speed * 0.06;
+  s.at += s.speed;
+  if (Math.abs(s.speed) < 0.0001 && Math.abs(s.to - s.at) < 0.0001) {
+    s.at = s.to;
+    s.speed = 0;
+  }
+}
+
 let activeBtn = null;
 let activePointerId = null;
 let startX = 0, startY = 0;
-const MAX_SHIFT = 12;
-const SCALE = 1.18;
 
-function applyPressTransform(btn, dx, dy) {
-  const dist = Math.min(Math.hypot(dx, dy), MAX_SHIFT);
-  const angle = Math.atan2(dy, dx);
-  const tx = Math.cos(angle) * dist;
-  const ty = Math.sin(angle) * dist;
-  btn.style.transform = `translate(${tx}px, ${ty}px) scale(${SCALE})`;
+const MAX_SHIFT = 10;
+
+function applyTransform(btn) {
+  const sp = getSprings(btn);
+  const rect = btn.getBoundingClientRect();
+  const w = rect.width || 1;
+
+  const grow = 1 + sp.press.at * 12 / w;
+  const far = Math.abs(sp.x.at) - Math.abs(sp.y.at);
+  const long = 1 + far * 1.2 / w;
+
+  btn.style.transform =
+    `translate(${sp.x.at}px, ${sp.y.at}px) scale(${grow * long}, ${grow / long})`;
+  btn.style.setProperty('--light', (sp.press.at * 0.25).toFixed(3));
 }
 
-function releaseBtn(btn) {
-  if (!btn) return;
-  btn.classList.remove('pressing');
-  btn.style.transform = '';
-  btn.classList.add('springing');
-  setTimeout(() => btn.classList.remove('springing'), 380);
+function tick() {
+  springs.forEach((sp, btn) => {
+    stepSpring(sp.press);
+    stepSpring(sp.x);
+    stepSpring(sp.y);
+    applyTransform(btn);
+  });
+  requestAnimationFrame(tick);
 }
+requestAnimationFrame(tick);
 
-document.addEventListener('pointerdown', (e) => {
+function pressStart(e) {
   const btn = e.target.closest('.key, .round-btn, .conv-item');
   if (!btn) return;
   activeBtn = btn;
   activePointerId = e.pointerId;
   startX = e.clientX;
   startY = e.clientY;
-  btn.classList.add('pressing');
-  btn.style.transform = `scale(${SCALE})`;
+  const sp = getSprings(btn);
+  sp.press.to = 1;
   try { btn.setPointerCapture(e.pointerId); } catch {}
-}, { passive: true });
+}
 
-document.addEventListener('pointermove', (e) => {
+function pressMove(e) {
   if (!activeBtn || e.pointerId !== activePointerId) return;
-  applyPressTransform(activeBtn, e.clientX - startX, e.clientY - startY);
-}, { passive: true });
+  const dx = e.clientX - startX;
+  const dy = e.clientY - startY;
+  const sp = getSprings(activeBtn);
+  sp.x.to = Math.tanh(dx / 80) * MAX_SHIFT;
+  sp.y.to = Math.tanh(dy / 80) * MAX_SHIFT;
+}
 
-const endHandler = (e) => {
+function pressEnd(e) {
   if (!activeBtn || (e && e.pointerId !== activePointerId)) return;
   const btn = activeBtn;
+  const sp = getSprings(btn);
+  sp.press.to = 0;
+  sp.x.to = 0;
+  sp.y.to = 0;
   activeBtn = null;
   activePointerId = null;
-  releaseBtn(btn);
-};
+}
 
-document.addEventListener('pointerup', endHandler, { passive: true });
-
-document.addEventListener('pointercancel', () => {
-  // игнорируем, чтобы кнопка не гасла при уводе пальца
-}, { passive: true });
-
-document.addEventListener('touchend', () => {
-  if (!activeBtn) return;
-  const btn = activeBtn;
-  activeBtn = null;
-  activePointerId = null;
-  releaseBtn(btn);
-}, { passive: true });
+document.addEventListener('pointerdown', pressStart, { passive: true });
+document.addEventListener('pointermove', pressMove, { passive: true });
+document.addEventListener('pointerup', pressEnd, { passive: true });
+document.addEventListener('pointercancel', pressEnd, { passive: true });
   /* ---------- Init ---------- */
   loadHistory();
   updateDisplay();
