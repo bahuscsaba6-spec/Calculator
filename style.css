@@ -234,3 +234,22 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
   background: rgba(255, 255, 255, 0.16) !important;
   filter: brightness(1.2) !important;
 }
+.key, .round-btn, .conv-item svg {
+  touch-action: none;
+  transition: none; /* отключаем старые CSS-переходы, теперь всё через JS */
+  will-change: transform;
+}
+
+/* мягкая подсветка под пальцем */
+.key::after,
+.round-btn::after,
+.conv-item svg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.22), transparent 65%);
+  opacity: var(--light, 0);
+  pointer-events: none;
+  transition: opacity 0.08s linear;
+}
