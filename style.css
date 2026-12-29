@@ -212,3 +212,18 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
   object-fit: contain;
   pointer-events: none;
 }
+.clear-history {
+  position: relative;
+  touch-action: none;
+  transition: none;
+  will-change: transform;
+}
+.clear-history::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.22), transparent 65%);
+  opacity: var(--light, 0);
+  pointer-events: none;
+}
