@@ -388,7 +388,7 @@ function tick() {
 requestAnimationFrame(tick);
 
 function pressStart(e) {
-  const closest = e.target.closest('.key, .round-btn, .conv-item');
+  const closest = e.target.closest('.key, .round-btn, .conv-item, .clear-history');
   if (!closest) return;
   const btn = closest.classList.contains('conv-item')
     ? closest.querySelector('.conv-icon')
