@@ -2,21 +2,23 @@
   'use strict';
 
   /* ---------- DOM ---------- */
-  const resultEl   = document.getElementById('result');
-  const exprEl     = document.getElementById('expression');
-  const keypad     = document.getElementById('keypad');
-  const drawer     = document.getElementById('drawer');
-  const overlay    = document.getElementById('overlay');
-  const closeBtn   = document.getElementById('closeDrawer');
-  const historyList= document.getElementById('historyList');
-  const historyEmpty = document.getElementById('historyEmpty');
+  const resultEl        = document.getElementById('result');
+  const exprEl          = document.getElementById('expression');
+  const keypad          = document.getElementById('keypad');
+  const drawer          = document.getElementById('drawer');
+  const overlay         = document.getElementById('overlay');
+  const closeBtn        = document.getElementById('closeDrawer');
+  const historyList     = document.getElementById('historyList');
+  const historyEmpty    = document.getElementById('historyEmpty');
   const clearHistoryBtn = document.getElementById('clearHistory');
-  const menuBtn    = document.getElementById('menuBtn');
-  const gridBtn    = document.getElementById('gridBtn');
-  const sciBtn     = document.getElementById('sciBtn');
-  const collapseBtn= document.getElementById('collapseBtn');
-  const viewCalc   = document.getElementById('viewCalc');
-  const viewConv   = document.getElementById('viewConv');
+  const menuBtn         = document.getElementById('menuBtn');
+  const collapseBtn     = document.getElementById('collapseBtn');
+  const viewCalc        = document.getElementById('viewCalc');
+  const viewConv        = document.getElementById('viewConv');
+  const capsule         = document.getElementById('capsule');
+  const capsuleIndicator= document.getElementById('capsuleIndicator');
+  const capsuleBtns     = document.querySelectorAll('.capsule-btn');
+  const sciBottomBtn    = document.getElementById('sciBottomBtn');
 
   /* ---------- State ---------- */
   let current = '0';
@@ -78,15 +80,6 @@
   }
 
   function inputNumber(n) {
-    if (n === '00') {
-      if (overwrite) { current = '0'; overwrite = false; }
-      else if (current !== '0' && current.replace('-', '').replace(',', '').length < 18) {
-        current += '00';
-      }
-      updateDisplay();
-      return;
-    }
-
     if (overwrite) {
       current = n;
       overwrite = false;
@@ -262,24 +255,63 @@
     else document.documentElement.requestFullscreen?.().catch(() => {});
   });
 
-  sciBtn.addEventListener('click', () => {
-    vibrate(10);
-    sciMode = !sciMode;
-    document.body.classList.toggle('sci-mode', sciMode);
-  });
+  /* ---------- Capsule ---------- */
+  function setCapsuleIndex(index, animate = true) {
+    if (!animate) capsuleIndicator.style.transition = 'none';
+    capsuleIndicator.style.transform = `translateX(${index * 48}px)`;
+    if (!animate) requestAnimationFrame(() => capsuleIndicator.style.transition = '');
 
-  function switchView(view) {
-    viewCalc.classList.toggle('active', view === 'calc');
-    viewConv.classList.toggle('active', view === 'conv');
+    capsuleBtns.forEach((btn, i) => btn.classList.toggle('active', i === index));
+
+    isConv = index === 1;
+    viewCalc.classList.toggle('active', !isConv);
+    viewConv.classList.toggle('active', isConv);
   }
 
-  gridBtn.addEventListener('click', () => {
-    vibrate(10);
-    isConv = !isConv;
-    switchView(isConv ? 'conv' : 'calc');
-    gridBtn.classList.toggle('show-calc', isConv);
+  let capsuleIndex = 0;
+
+  capsuleBtns.forEach((btn, i) => {
+    btn.addEventListener('click', () => {
+      vibrate(10);
+      capsuleIndex = i;
+      setCapsuleIndex(i);
+    });
   });
 
+  /* Перетаскивание индикатора */
+  let dragStartX = 0;
+  let dragActive = false;
+  let dragMoved = false;
+
+  capsule.addEventListener('pointerdown', (e) => {
+    dragActive = true;
+    dragMoved = false;
+    dragStartX = e.clientX;
+    try { capsule.setPointerCapture(e.pointerId); } catch {}
+  });
+
+  capsule.addEventListener('pointermove', (e) => {
+    if (!dragActive) return;
+    const dx = e.clientX - dragStartX;
+    if (Math.abs(dx) > 6) dragMoved = true;
+  });
+
+  capsule.addEventListener('pointerup', (e) => {
+    if (!dragActive) return;
+    dragActive = false;
+    if (dragMoved) {
+      const dx = e.clientX - dragStartX;
+      capsuleIndex = dx > 0 ? 1 : 0;
+      setCapsuleIndex(capsuleIndex);
+      vibrate(10);
+    }
+  });
+
+  capsule.addEventListener('pointercancel', () => {
+    dragActive = false;
+  });
+
+  /* ---------- Converter click (заглушка) ---------- */
   document.getElementById('convGrid').addEventListener('click', (e) => {
     const item = e.target.closest('.conv-item');
     if (!item) return;
@@ -287,7 +319,7 @@
     console.log('Открыть раздел:', item.dataset.conv);
   });
 
-  /* ---------- Events ---------- */
+  /* ---------- Keypad ---------- */
   keypad.addEventListener('pointerdown', (e) => {
     const btn = e.target.closest('.key');
     if (!btn) return;
@@ -308,6 +340,10 @@
       case 'backspace': backspace(); break;
       case 'op':        applyOperator(btn.dataset.op); break;
       case 'equals':    equals(); break;
+      case 'sci':
+        sciMode = !sciMode;
+        document.body.classList.toggle('sci-mode', sciMode);
+        break;
     }
   });
 
@@ -334,106 +370,107 @@
     renderHistory();
   });
 
-/* ---------- Liquid press effect (spring physics) ---------- */
-const spring = () => ({ at: 0, to: 0, speed: 0 });
-const springs = new Map();
+  /* ---------- Liquid press effect (spring physics) ---------- */
+  const spring = () => ({ at: 0, to: 0, speed: 0 });
+  const springs = new Map();
 
-function getSprings(btn) {
-  if (!springs.has(btn)) {
-    springs.set(btn, { press: spring(), x: spring(), y: spring(), w: 0 });
+  function getSprings(btn) {
+    if (!springs.has(btn)) {
+      springs.set(btn, { press: spring(), x: spring(), y: spring(), w: 0 });
+    }
+    return springs.get(btn);
   }
-  return springs.get(btn);
-}
 
-function stepSpring(s) {
-  s.speed += (s.to - s.at) * 0.035 - s.speed * 0.18;
-  s.at += s.speed;
-  if (Math.abs(s.speed) < 0.001 && Math.abs(s.to - s.at) < 0.001) {
-    s.at = s.to;
-    s.speed = 0;
+  function stepSpring(s) {
+    s.speed += (s.to - s.at) * 0.035 - s.speed * 0.18;
+    s.at += s.speed;
+    if (Math.abs(s.speed) < 0.001 && Math.abs(s.to - s.at) < 0.001) {
+      s.at = s.to;
+      s.speed = 0;
+    }
   }
-}
 
-let activeBtn = null;
-let activePointerId = null;
-let startX = 0, startY = 0;
-const MAX_SHIFT = 10;
+  let activeBtn = null;
+  let activePointerId = null;
+  let startX = 0, startY = 0;
+  const MAX_SHIFT = 10;
 
-function applyTransform(btn) {
-  const sp = getSprings(btn);
-  if (!sp.w) {
-    const rect = btn.getBoundingClientRect();
-    sp.w = rect.width || 68;
+  function applyTransform(btn) {
+    const sp = getSprings(btn);
+    if (!sp.w) {
+      const rect = btn.getBoundingClientRect();
+      sp.w = rect.width || 68;
+    }
+    const w = sp.w;
+
+    const grow = 1 + sp.press.at * 12 / w;
+    const far = Math.abs(sp.x.at) - Math.abs(sp.y.at);
+    const long = 1 + far * 1.2 / w;
+
+    btn.style.transform =
+      `translate(${sp.x.at}px, ${sp.y.at}px) scale(${grow * long}, ${grow / long})`;
+    btn.style.setProperty('--light', (sp.press.at * 0.25).toFixed(3));
   }
-  const w = sp.w;
 
-  const grow = 1 + sp.press.at * 12 / w;
-  const far = Math.abs(sp.x.at) - Math.abs(sp.y.at);
-  const long = 1 + far * 1.2 / w;
-
-  btn.style.transform =
-    `translate(${sp.x.at}px, ${sp.y.at}px) scale(${grow * long}, ${grow / long})`;
-  btn.style.setProperty('--light', (sp.press.at * 0.25).toFixed(3));
-}
-
-function tick() {
-  springs.forEach((sp, btn) => {
-    stepSpring(sp.press);
-    stepSpring(sp.x);
-    stepSpring(sp.y);
-    applyTransform(btn);
-  });
+  function tick() {
+    springs.forEach((sp, btn) => {
+      stepSpring(sp.press);
+      stepSpring(sp.x);
+      stepSpring(sp.y);
+      applyTransform(btn);
+    });
+    requestAnimationFrame(tick);
+  }
   requestAnimationFrame(tick);
-}
-requestAnimationFrame(tick);
 
-function pressStart(e) {
-  const closest = e.target.closest('.key, .round-btn, .conv-item, .clear-history');
-  if (!closest) return;
-  const btn = closest.classList.contains('conv-item')
-    ? closest.querySelector('.conv-icon')
-    : closest;
-  if (!btn) return;
+  function pressStart(e) {
+    const closest = e.target.closest('.key, .round-btn, .conv-item, .clear-history');
+    if (!closest) return;
+    const btn = closest.classList.contains('conv-item')
+      ? closest.querySelector('.conv-icon')
+      : closest;
+    if (!btn) return;
 
-  activeBtn = btn;
-  activePointerId = e.pointerId;
-  startX = e.clientX;
-  startY = e.clientY;
+    activeBtn = btn;
+    activePointerId = e.pointerId;
+    startX = e.clientX;
+    startY = e.clientY;
 
-  const sp = getSprings(btn);
-  sp.w = 0; // пересчитать ширину при новом нажатии
-  sp.press.to = 1;
-  try { btn.setPointerCapture(e.pointerId); } catch {}
-}
+    const sp = getSprings(btn);
+    sp.w = 0;
+    sp.press.to = 1;
+    try { btn.setPointerCapture(e.pointerId); } catch {}
+  }
 
-function pressMove(e) {
-  if (!activeBtn || e.pointerId !== activePointerId) return;
-  const dx = e.clientX - startX;
-  const dy = e.clientY - startY;
-  const sp = getSprings(activeBtn);
-  sp.x.to = Math.tanh(dx / 80) * MAX_SHIFT;
-  sp.y.to = Math.tanh(dy / 80) * MAX_SHIFT;
-}
+  function pressMove(e) {
+    if (!activeBtn || e.pointerId !== activePointerId) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    const sp = getSprings(activeBtn);
+    sp.x.to = Math.tanh(dx / 80) * MAX_SHIFT;
+    sp.y.to = Math.tanh(dy / 80) * MAX_SHIFT;
+  }
 
-function pressEnd(e) {
-  if (!activeBtn || (e && e.pointerId !== activePointerId)) return;
-  const btn = activeBtn;
-  const sp = getSprings(btn);
-  sp.press.to = 0;
-  sp.x.to = 0;
-  sp.y.to = 0;
-  activeBtn = null;
-  activePointerId = null;
-}
+  function pressEnd(e) {
+    if (!activeBtn || (e && e.pointerId !== activePointerId)) return;
+    const btn = activeBtn;
+    const sp = getSprings(btn);
+    sp.press.to = 0;
+    sp.x.to = 0;
+    sp.y.to = 0;
+    activeBtn = null;
+    activePointerId = null;
+  }
 
-document.addEventListener('pointerdown', pressStart, { passive: true });
-document.addEventListener('pointermove', pressMove, { passive: true });
-document.addEventListener('pointerup', pressEnd, { passive: true });
-document.addEventListener('pointercancel', pressEnd, { passive: true });
+  document.addEventListener('pointerdown', pressStart, { passive: true });
+  document.addEventListener('pointermove', pressMove, { passive: true });
+  document.addEventListener('pointerup', pressEnd, { passive: true });
+  document.addEventListener('pointercancel', pressEnd, { passive: true });
 
   /* ---------- Init ---------- */
   loadHistory();
   updateDisplay();
+  setCapsuleIndex(0, false);
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
