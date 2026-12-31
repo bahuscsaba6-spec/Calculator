@@ -240,3 +240,6 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
   pointer-events: none;
   transition: opacity 0.08s linear;
 }
+.capsule::after {
+  display: none;
+}
