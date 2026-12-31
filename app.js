@@ -255,11 +255,13 @@
     else document.documentElement.requestFullscreen?.().catch(() => {});
   });
 
-  /* ---------- Capsule ---------- */
-function setCapsuleIndex(index, animate = true) {
+/* ---------- Capsule ---------- */
+let capsuleIndex = 0;
+let capsuleDragging = false;
+
+function placeIndicator(index, animate = true) {
   const btn = capsuleBtns[index];
   if (!btn) return;
-
   if (!animate) capsuleIndicator.style.transition = 'none';
   capsuleIndicator.style.transform = `translateX(${btn.offsetLeft - 4}px)`;
   if (!animate) requestAnimationFrame(() => capsuleIndicator.style.transition = '');
@@ -271,48 +273,69 @@ function setCapsuleIndex(index, animate = true) {
   viewConv.classList.toggle('active', isConv);
 }
 
-  let capsuleIndex = 0;
-
-  capsuleBtns.forEach((btn, i) => {
-    btn.addEventListener('click', () => {
-      vibrate(10);
-      capsuleIndex = i;
-      setCapsuleIndex(i);
-    });
+capsuleBtns.forEach((btn, i) => {
+  btn.addEventListener('click', () => {
+    vibrate(10);
+    capsuleIndex = i;
+    placeIndicator(i);
   });
+});
 
-  /* Перетаскивание индикатора */
-  let dragStartX = 0;
-  let dragActive = false;
-  let dragMoved = false;
+/* Перетаскивание индикатора */
+let dragStartX = 0;
+let dragActive = false;
+let dragMoved = false;
+let dragStartLeft = 0;
 
-  capsule.addEventListener('pointerdown', (e) => {
-    dragActive = true;
-    dragMoved = false;
-    dragStartX = e.clientX;
-    try { capsule.setPointerCapture(e.pointerId); } catch {}
-  });
+capsule.addEventListener('pointerdown', (e) => {
+  dragActive = true;
+  dragMoved = false;
+  dragStartX = e.clientX;
 
-  capsule.addEventListener('pointermove', (e) => {
-    if (!dragActive) return;
-    const dx = e.clientX - dragStartX;
-    if (Math.abs(dx) > 6) dragMoved = true;
-  });
+  const btn = capsuleBtns[capsuleIndex];
+  dragStartLeft = btn ? btn.offsetLeft - 4 : 0;
 
-  capsule.addEventListener('pointerup', (e) => {
-    if (!dragActive) return;
-    dragActive = false;
-    if (dragMoved) {
-      const dx = e.clientX - dragStartX;
-      capsuleIndex = dx > 0 ? 1 : 0;
-      setCapsuleIndex(capsuleIndex);
-      vibrate(10);
-    }
-  });
+  capsuleIndicator.classList.add('dragging');
+  try { capsule.setPointerCapture(e.pointerId); } catch {}
+});
 
-  capsule.addEventListener('pointercancel', () => {
-    dragActive = false;
-  });
+capsule.addEventListener('pointermove', (e) => {
+  if (!dragActive) return;
+  const dx = e.clientX - dragStartX;
+  if (Math.abs(dx) > 6) dragMoved = true;
+
+  const firstBtn = capsuleBtns[0];
+  const lastBtn = capsuleBtns[capsuleBtns.length - 1];
+  const minX = (firstBtn ? firstBtn.offsetLeft - 4 : 0);
+  const maxX = (lastBtn ? lastBtn.offsetLeft - 4 : 0);
+
+  let x = dragStartLeft + dx;
+  x = Math.max(minX, Math.min(maxX, x));
+
+  capsuleIndicator.style.transition = 'none';
+  capsuleIndicator.style.transform = `translateX(${x}px)`;
+});
+
+function endCapsuleDrag(e) {
+  if (!dragActive) return;
+  dragActive = false;
+  capsuleIndicator.classList.remove('dragging');
+  capsuleIndicator.style.transition = '';
+
+  if (dragMoved) {
+    const center = capsule.getBoundingClientRect().left + capsule.getBoundingClientRect().width / 2;
+    const newIndex = e.clientX < center ? 0 : 1;
+    capsuleIndex = newIndex;
+    placeIndicator(newIndex);
+    vibrate(10);
+  } else {
+    // тап по капсуле — не двигаем, но вернуть на место
+    placeIndicator(capsuleIndex);
+  }
+}
+
+capsule.addEventListener('pointerup', endCapsuleDrag);
+capsule.addEventListener('pointercancel', endCapsuleDrag);
 
   /* ---------- Converter click (заглушка) ---------- */
   document.getElementById('convGrid').addEventListener('click', (e) => {
