@@ -258,7 +258,7 @@
   /* ---------- Capsule ---------- */
   function setCapsuleIndex(index, animate = true) {
     if (!animate) capsuleIndicator.style.transition = 'none';
-    capsuleIndicator.style.transform = `translateX(${index * 48}px)`;
+    capsuleIndicator.style.transform = `translateX(${index * 40}px)`;
     if (!animate) requestAnimationFrame(() => capsuleIndicator.style.transition = '');
 
     capsuleBtns.forEach((btn, i) => btn.classList.toggle('active', i === index));
