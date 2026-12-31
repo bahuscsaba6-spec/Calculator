@@ -259,19 +259,65 @@
 let capsuleIndex = 0;
 let capsuleDragging = false;
 
+const indSpring = { at: 0, to: 0, speed: 0 };
+const indSize = { at: 38, to: 38, speed: 0 };
+let indReady = false;
+
 function placeIndicator(index, animate = true) {
   const btn = capsuleBtns[index];
   if (!btn) return;
-  if (!animate) capsuleIndicator.style.transition = 'none';
-  capsuleIndicator.style.transform = `translateX(${btn.offsetLeft - 4}px)`;
-  if (!animate) requestAnimationFrame(() => capsuleIndicator.style.transition = '');
+
+  const targetX = btn.offsetLeft - 4;
+  if (animate) {
+    indSpring.to = targetX;
+    indSize.to = 38;
+  } else {
+    indSpring.at = targetX;
+    indSpring.to = targetX;
+    indSpring.speed = 0;
+    indSize.at = 38;
+    indSize.to = 38;
+    indSize.speed = 0;
+    capsuleIndicator.style.transform = `translateX(${targetX}px)`;
+    capsuleIndicator.style.width = '38px';
+    capsuleIndicator.style.height = '38px';
+    capsuleIndicator.style.top = '4px';
+  }
 
   capsuleBtns.forEach((b, i) => b.classList.toggle('active', i === index));
 
   isConv = index === 1;
   viewCalc.classList.toggle('active', !isConv);
   viewConv.classList.toggle('active', isConv);
+
+  indReady = true;
 }
+
+function tickIndicator() {
+  if (!indReady) {
+    requestAnimationFrame(tickIndicator);
+    return;
+  }
+
+  // пружина позиции
+  indSpring.speed += (indSpring.to - indSpring.at) * 0.045 - indSpring.speed * 0.2;
+  indSpring.at += indSpring.speed;
+
+  // пружина размера
+  indSize.speed += (indSize.to - indSize.at) * 0.08 - indSize.speed * 0.25;
+  indSize.at += indSize.speed;
+
+  const size = indSize.at;
+  const top = (46 - size) / 2;
+
+  capsuleIndicator.style.transform = `translateX(${indSpring.at}px)`;
+  capsuleIndicator.style.width = size + 'px';
+  capsuleIndicator.style.height = size + 'px';
+  capsuleIndicator.style.top = top + 'px';
+
+  requestAnimationFrame(tickIndicator);
+}
+requestAnimationFrame(tickIndicator);
 
 capsuleBtns.forEach((btn, i) => {
   btn.addEventListener('click', () => {
@@ -295,7 +341,8 @@ capsule.addEventListener('pointerdown', (e) => {
   const btn = capsuleBtns[capsuleIndex];
   dragStartLeft = btn ? btn.offsetLeft - 4 : 0;
 
-  capsuleIndicator.classList.add('dragging');
+  capsuleDragging = true;
+  indSize.to = 42;
   try { capsule.setPointerCapture(e.pointerId); } catch {}
 });
 
@@ -312,24 +359,23 @@ capsule.addEventListener('pointermove', (e) => {
   let x = dragStartLeft + dx;
   x = Math.max(minX, Math.min(maxX, x));
 
-  capsuleIndicator.style.transition = 'none';
-  capsuleIndicator.style.transform = `translateX(${x}px)`;
+  indSpring.to = x;
 });
 
 function endCapsuleDrag(e) {
   if (!dragActive) return;
   dragActive = false;
-  capsuleIndicator.classList.remove('dragging');
-  capsuleIndicator.style.transition = '';
+  capsuleDragging = false;
+  indSize.to = 38;
 
   if (dragMoved) {
-    const center = capsule.getBoundingClientRect().left + capsule.getBoundingClientRect().width / 2;
+    const rect = capsule.getBoundingClientRect();
+    const center = rect.left + rect.width / 2;
     const newIndex = e.clientX < center ? 0 : 1;
     capsuleIndex = newIndex;
     placeIndicator(newIndex);
     vibrate(10);
   } else {
-    // тап по капсуле — не двигаем, но вернуть на место
     placeIndicator(capsuleIndex);
   }
 }
