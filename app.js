@@ -496,7 +496,7 @@ capsule.addEventListener('pointercancel', endCapsuleDrag);
   /* ---------- Init ---------- */
   loadHistory();
   updateDisplay();
-  setCapsuleIndex(0, false);
+  placeIndicator(0, false);
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
