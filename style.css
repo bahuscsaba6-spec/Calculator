@@ -1,8 +1,7 @@
 :root {
   --bg: #141414;
-  --btn: #2b2b2b;
   --text: #fff;
-  --orange: #ff9f0a;
+  --orange: #ff7a00;
 }
 
 * {
@@ -23,33 +22,77 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
   padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
 }
 
+/* ---------- Topbar ---------- */
 .topbar {
-  display: flex; align-items: center; gap: 12px;
+  display: flex; align-items: center; justify-content: space-between;
   padding: 16px 18px;
 }
-.spacer { flex: 1; }
 
 .round-btn {
   position: relative;
   width: 46px; height: 46px; border-radius: 50%;
   color: #fff; font-size: 17px; font-weight: 500;
   display: grid; place-items: center;
-  border: none;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.07);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 4px 12px rgba(0,0,0,0.28);
 }
 
-.sci-btn {
-  display: grid;
-  grid-template-columns: auto auto;
-  place-content: center;
-  justify-items: center;
+/* ---------- Capsule ---------- */
+.capsule {
+  position: relative;
+  display: flex;
   align-items: center;
-  line-height: 0.9;
-  font-size: 16px;
-  font-weight: 500;
+  padding: 5px;
+  gap: 4px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.12);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 4px 12px rgba(0,0,0,0.28);
+  touch-action: none;
+}
+.capsule-indicator {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+  transition: transform 0.28s cubic-bezier(.3, 1.3, .5, 1);
+  pointer-events: none;
+  z-index: 0;
+}
+.capsule-btn {
+  position: relative;
+  z-index: 1;
+  width: 44px; height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  display: grid;
+  place-items: center;
   padding: 0;
-  gap: 0 2px;
+}
+.capsule-btn img {
+  width: 24px; height: 24px;
+  object-fit: contain;
+  pointer-events: none;
+  filter: invert(1);
+  opacity: .75;
+  transition: opacity .2s;
+}
+.capsule-btn.active img {
+  filter: invert(0);
+  opacity: 1;
 }
 
+/* ---------- Display ---------- */
 .display-area {
   flex: 1; display: flex; flex-direction: column;
   justify-content: flex-end; align-items: flex-end;
@@ -77,6 +120,7 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
   100% { transform: scale(1); }
 }
 
+/* ---------- Keypad ---------- */
 .keypad {
   display: grid; grid-template-columns: repeat(4, 1fr);
   gap: 14px; padding: 10px 18px calc(22px + env(safe-area-inset-bottom));
@@ -88,15 +132,31 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
   color: #fff;
   font-size: clamp(24px, 7vw, 32px); font-weight: 400;
   display: grid; place-items: center;
-  border: none;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.07);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 4px 12px rgba(0,0,0,0.28);
+  touch-action: none;
+  transition: none;
+  will-change: transform;
 }
 .key.fn { font-size: clamp(20px, 6vw, 26px); }
 .key.op { font-size: clamp(28px, 8vw, 36px); }
-.key.eq { font-size: clamp(30px, 9vw, 40px); }
+.key.eq {
+  font-size: clamp(30px, 9vw, 40px);
+  background: var(--orange);
+  border: 1px solid rgba(255,180,60,0.6);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 4px 18px rgba(255,122,0,0.45);
+}
+.key.op-text,
+#sciBottomBtn {
+  color: var(--orange);
+}
 .key svg { display: block; margin: auto; }
 .key[data-action="backspace"] { font-size: 0; padding: 0; }
 
-/* Drawer */
+/* ---------- Drawer ---------- */
 .overlay {
   position: fixed; inset: 0; background: rgba(0,0,0,.6);
   opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 9;
@@ -116,27 +176,26 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
 .history-res { font-size: 22px; font-weight: 500; margin-top: 4px; }
 .history-empty { color: #777; text-align: center; margin: 30px 0; }
 .clear-history {
+  position: relative;
   margin-top: 12px; padding: 14px; border-radius: 20px;
   color: #ff453a; font-size: 15px; font-weight: 500;
-  border: none;
+  border: 1px solid rgba(255,90,80,0.35);
+  background: rgba(255,69,58,0.18);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 4px 12px rgba(0,0,0,0.25);
+  touch-action: none;
+  transition: none;
+  will-change: transform;
 }
 
-/* Вкладки (скрыты) */
-.tabs { display: none; }
-
-/* Виды */
-.view {
-  display: none; flex: 1; flex-direction: column; overflow: hidden;
-}
+/* ---------- Views ---------- */
+.view { display: none; flex: 1; flex-direction: column; overflow: hidden; }
 .view.active { display: flex; }
 
-/* Сетка конвертера */
-.conv-area {
-  flex: 1; overflow-y: auto; padding: 8px 18px 30px;
-}
+/* ---------- Converter ---------- */
+.conv-area { flex: 1; overflow-y: auto; padding: 8px 18px 30px; }
 .conv-grid {
   display: grid; grid-template-columns: repeat(3, 1fr);
-  gap: 26px 12px; padding-top: 60px;
+  gap: 26px 12px; padding-top: 40px;
 }
 .conv-item {
   background: transparent; border: none; color: #e6e6e6;
@@ -145,80 +204,33 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
 }
 .conv-icon {
   position: relative;
-  width: 68px;
-  height: 68px;
-  padding: 18px;
+  width: 68px; height: 68px;
+  padding: 14px;
   border-radius: 50%;
   box-sizing: border-box;
-  display: grid;
-  place-items: center;
-}
-
-.icon-calc { display: none; }
-#gridBtn.show-calc .icon-grid { display: none; }
-#gridBtn.show-calc .icon-calc { display: block; }
-
-/* Liquid Glass (база) */
-.key,
-.round-btn,
-.conv-icon {
-  background: rgba(255, 255, 255, 0.07);
+  display: grid; place-items: center;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.12);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 4px 12px rgba(0, 0, 0, 0.28);
-}
-.key.eq {
-  background: rgba(255, 159, 10, 0.25);
-  border: 1px solid rgba(255, 180, 60, 0.45);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    0 4px 14px rgba(255, 159, 10, 0.22);
-}
-.clear-history {
-  background: rgba(255, 69, 58, 0.18);
-  border: 1px solid rgba(255, 90, 80, 0.35);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    0 4px 12px rgba(0, 0, 0, 0.25);
-}
-
-/* ---------- Liquid press effect (JS spring) ---------- */
-.key,
-.round-btn,
-.conv-icon {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 4px 12px rgba(0,0,0,0.28);
   touch-action: none;
   transition: none;
   will-change: transform;
-}
-
-.key::after,
-.round-btn::after,
-.conv-icon::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.22), transparent 65%);
-  opacity: var(--light, 0);
-  pointer-events: none;
-  transition: opacity 0.08s linear;
 }
 .conv-icon img {
-  width: 100%;
-  height: 100%;
+  width: 100%; height: 100%;
   object-fit: contain;
   pointer-events: none;
+  filter: brightness(0) invert(1);
 }
-.clear-history {
-  position: relative;
-  touch-action: none;
-  transition: none;
-  will-change: transform;
-}
-.clear-history::after {
+
+/* ---------- Liquid press glow ---------- */
+.key::after,
+.round-btn::after,
+.conv-icon::after,
+.clear-history::after,
+.capsule::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -226,9 +238,5 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
   background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.22), transparent 65%);
   opacity: var(--light, 0);
   pointer-events: none;
-}
-#gridBtn img {
-  width: 24px;
-  height: 24px;
-  object-fit: contain;
+  transition: opacity 0.08s linear;
 }
