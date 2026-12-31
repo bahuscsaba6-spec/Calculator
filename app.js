@@ -256,17 +256,20 @@
   });
 
   /* ---------- Capsule ---------- */
-  function setCapsuleIndex(index, animate = true) {
-    if (!animate) capsuleIndicator.style.transition = 'none';
-    capsuleIndicator.style.transform = `translateX(${index * 40}px)`;
-    if (!animate) requestAnimationFrame(() => capsuleIndicator.style.transition = '');
+function setCapsuleIndex(index, animate = true) {
+  const btn = capsuleBtns[index];
+  if (!btn) return;
 
-    capsuleBtns.forEach((btn, i) => btn.classList.toggle('active', i === index));
+  if (!animate) capsuleIndicator.style.transition = 'none';
+  capsuleIndicator.style.transform = `translateX(${btn.offsetLeft - 4}px)`;
+  if (!animate) requestAnimationFrame(() => capsuleIndicator.style.transition = '');
 
-    isConv = index === 1;
-    viewCalc.classList.toggle('active', !isConv);
-    viewConv.classList.toggle('active', isConv);
-  }
+  capsuleBtns.forEach((b, i) => b.classList.toggle('active', i === index));
+
+  isConv = index === 1;
+  viewCalc.classList.toggle('active', !isConv);
+  viewConv.classList.toggle('active', isConv);
+}
 
   let capsuleIndex = 0;
 
