@@ -252,3 +252,8 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
 .capsule::after {
   display: none;
 }
+.round-btn {
+  touch-action: none;
+  transition: none;
+  will-change: transform;
+}
