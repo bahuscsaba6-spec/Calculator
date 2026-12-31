@@ -227,3 +227,8 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
   opacity: var(--light, 0);
   pointer-events: none;
 }
+#gridBtn img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
