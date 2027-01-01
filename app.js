@@ -581,13 +581,13 @@
     });
 
     // Пружина выпадающего меню
-    menuSX.speed += (menuSX.to - menuSX.at) * 0.16 - menuSX.speed * 0.45;
+    menuSX.speed += (menuSX.to - menuSX.at) * 0.32 - menuSX.speed * 0.9;
     menuSX.at += menuSX.speed;
 
-    menuSY.speed += (menuSY.to - menuSY.at) * 0.14 - menuSY.speed * 0.42;
+    menuSY.speed += (menuSY.to - menuSY.at) * 0.28 - menuSY.speed * 0.84;
     menuSY.at += menuSY.speed;
 
-    menuOp.at += (menuOp.to - menuOp.at) * 0.3;
+    menuOp.at += (menuOp.to - menuOp.at) * 0.4;
     if (menuOp.to === 0 && menuOp.at < 0.005) menuOp.at = 0;
 
     dropMenu.style.transform = `scale(${menuSX.at.toFixed(4)}, ${menuSY.at.toFixed(4)})`;
