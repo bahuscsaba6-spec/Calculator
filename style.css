@@ -218,7 +218,7 @@ body { position: fixed; inset: 0; touch-action: manipulation; }
   will-change: transform;
 }
 .conv-icon img {
-  width: 100%; height: 100%;
+  width: 80%; height: 80%;
   object-fit: contain;
   pointer-events: none;
   filter: brightness(0) invert(1);
