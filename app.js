@@ -5,20 +5,21 @@
   const resultEl        = document.getElementById('result');
   const exprEl          = document.getElementById('expression');
   const keypad          = document.getElementById('keypad');
-  const drawer          = document.getElementById('drawer');
-  const overlay         = document.getElementById('overlay');
-  const closeBtn        = document.getElementById('closeDrawer');
   const historyList     = document.getElementById('historyList');
   const historyEmpty    = document.getElementById('historyEmpty');
-  const clearHistoryBtn = document.getElementById('clearHistory');
   const menuBtn         = document.getElementById('menuBtn');
   const collapseBtn     = document.getElementById('collapseBtn');
   const viewCalc        = document.getElementById('viewCalc');
   const viewConv        = document.getElementById('viewConv');
+  const viewHistory     = document.getElementById('viewHistory');
+  const viewSettings    = document.getElementById('viewSettings');
   const capsule         = document.getElementById('capsule');
   const capsuleIndicator= document.getElementById('capsuleIndicator');
   const capsuleBtns     = document.querySelectorAll('.capsule-btn');
-  const sciBottomBtn    = document.getElementById('sciBottomBtn');
+  const dropMenu        = document.getElementById('dropMenu');
+  const historyBack     = document.getElementById('historyBack');
+  const historyClear    = document.getElementById('historyClear');
+  const settingsBack    = document.getElementById('settingsBack');
 
   /* ---------- State ---------- */
   let current = '0';
@@ -28,6 +29,7 @@
   let history = [];
   let sciMode = false;
   let isConv = false;
+  let currentScreen = 'calc'; // 'calc' | 'conv' | 'history' | 'settings'
   const STORAGE_KEY = 'calc_history_v2';
 
   /* ---------- Vibration ---------- */
@@ -99,12 +101,6 @@
     } else if (!current.includes(',')) {
       current += ',';
     }
-    updateDisplay();
-  }
-
-  function toggleSign() {
-    if (current === '0') return;
-    current = current.startsWith('-') ? current.slice(1) : '-' + current;
     updateDisplay();
   }
 
@@ -229,159 +225,189 @@
         op = null;
         overwrite = true;
         updateDisplay();
-        closeDrawer();
+        showScreen('calc');
       });
       historyList.appendChild(li);
     });
   }
 
-  /* ---------- Drawer ---------- */
-  function openDrawer() {
-    drawer.classList.add('open');
-    overlay.classList.add('open');
+  /* ---------- Screens ---------- */
+  function showScreen(name) {
+    currentScreen = name;
+    viewCalc.classList.toggle('active', name === 'calc');
+    viewConv.classList.toggle('active', name === 'conv');
+    viewHistory.classList.toggle('active', name === 'history');
+    viewSettings.classList.toggle('active', name === 'settings');
+    isConv = name === 'conv';
+  }
+
+  /* ---------- Drop menu ---------- */
+  function openMenu() {
+    dropMenu.classList.add('open');
+  }
+  function closeMenu() {
+    dropMenu.classList.remove('open');
+  }
+
+  menuBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
     vibrate(10);
+    dropMenu.classList.contains('open') ? closeMenu() : openMenu();
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!dropMenu.classList.contains('open')) return;
+    if (e.target.closest('#dropMenu')) return;
+    closeMenu();
+  });
+
+  dropMenu.addEventListener('click', (e) => {
+    const item = e.target.closest('.drop-item');
+    if (!item) return;
+    vibrate(10);
+    closeMenu();
+    if (item.dataset.menu === 'history') showScreen('history');
+    else if (item.dataset.menu === 'settings') showScreen('settings');
+  });
+
+  historyBack.addEventListener('click', () => { vibrate(10); showScreen('calc'); });
+  settingsBack.addEventListener('click', () => { vibrate(10); showScreen('calc'); });
+
+  historyClear.addEventListener('click', () => {
+    vibrate(15);
+    history = [];
+    saveHistory();
+    renderHistory();
+  });
+
+  /* ---------- Capsule ---------- */
+  let capsuleIndex = 0;
+
+  const indSpring = { at: 0, to: 0, speed: 0 };
+  const indSize = { at: 38, to: 38, speed: 0 };
+  let indReady = false;
+
+  function placeIndicator(index, animate = true) {
+    const btn = capsuleBtns[index];
+    if (!btn) return;
+
+    const targetX = btn.offsetLeft - 4;
+    if (animate) {
+      indSpring.to = targetX;
+      indSize.to = 38;
+    } else {
+      indSpring.at = targetX;
+      indSpring.to = targetX;
+      indSpring.speed = 0;
+      indSize.at = 38;
+      indSize.to = 38;
+      indSize.speed = 0;
+      capsuleIndicator.style.transform = `translateX(${targetX}px)`;
+      capsuleIndicator.style.width = '38px';
+      capsuleIndicator.style.height = '38px';
+      capsuleIndicator.style.top = '4px';
+    }
+
+    capsuleBtns.forEach((b, i) => b.classList.toggle('active', i === index));
+
+    isConv = index === 1;
+    showScreen(isConv ? 'conv' : 'calc');
+
+    indReady = true;
   }
-  function closeDrawer() {
-    drawer.classList.remove('open');
-    overlay.classList.remove('open');
+
+  function tickIndicator() {
+    if (!indReady) {
+      requestAnimationFrame(tickIndicator);
+      return;
+    }
+
+    indSpring.speed += (indSpring.to - indSpring.at) * 0.045 - indSpring.speed * 0.2;
+    indSpring.at += indSpring.speed;
+
+    indSize.speed += (indSize.to - indSize.at) * 0.08 - indSize.speed * 0.25;
+    indSize.at += indSize.speed;
+
+    const size = indSize.at;
+    const top = (46 - size) / 2;
+
+    capsuleIndicator.style.transform = `translateX(${indSpring.at}px)`;
+    capsuleIndicator.style.width = size + 'px';
+    capsuleIndicator.style.height = size + 'px';
+    capsuleIndicator.style.top = top + 'px';
+
+    requestAnimationFrame(tickIndicator);
   }
+  requestAnimationFrame(tickIndicator);
+
+  capsuleBtns.forEach((btn, i) => {
+    btn.addEventListener('click', () => {
+      vibrate(10);
+      capsuleIndex = i;
+      placeIndicator(i);
+    });
+  });
+
+  /* Перетаскивание индикатора */
+  let dragStartX = 0;
+  let dragActive = false;
+  let dragMoved = false;
+  let dragStartLeft = 0;
+
+  capsule.addEventListener('pointerdown', (e) => {
+    dragActive = true;
+    dragMoved = false;
+    dragStartX = e.clientX;
+
+    const btn = capsuleBtns[capsuleIndex];
+    dragStartLeft = btn ? btn.offsetLeft - 4 : 0;
+
+    indSize.to = 42;
+    try { capsule.setPointerCapture(e.pointerId); } catch {}
+  });
+
+  capsule.addEventListener('pointermove', (e) => {
+    if (!dragActive) return;
+    const dx = e.clientX - dragStartX;
+    if (Math.abs(dx) > 6) dragMoved = true;
+
+    const firstBtn = capsuleBtns[0];
+    const lastBtn = capsuleBtns[capsuleBtns.length - 1];
+    const minX = (firstBtn ? firstBtn.offsetLeft - 4 : 0);
+    const maxX = (lastBtn ? lastBtn.offsetLeft - 4 : 0);
+
+    let x = dragStartLeft + dx;
+    x = Math.max(minX, Math.min(maxX, x));
+
+    indSpring.to = x;
+  });
+
+  function endCapsuleDrag(e) {
+    if (!dragActive) return;
+    dragActive = false;
+    indSize.to = 38;
+
+    if (dragMoved) {
+      const rect = capsule.getBoundingClientRect();
+      const center = rect.left + rect.width / 2;
+      const newIndex = e.clientX < center ? 0 : 1;
+      capsuleIndex = newIndex;
+      placeIndicator(newIndex);
+      vibrate(10);
+    } else {
+      placeIndicator(capsuleIndex);
+    }
+  }
+
+  capsule.addEventListener('pointerup', endCapsuleDrag);
+  capsule.addEventListener('pointercancel', endCapsuleDrag);
 
   /* ---------- Top buttons ---------- */
-  menuBtn.addEventListener('click', () => { vibrate(10); openDrawer(); });
-
   collapseBtn.addEventListener('click', () => {
     vibrate(10);
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen?.().catch(() => {});
   });
-
-/* ---------- Capsule ---------- */
-let capsuleIndex = 0;
-let capsuleDragging = false;
-
-const indSpring = { at: 0, to: 0, speed: 0 };
-const indSize = { at: 38, to: 38, speed: 0 };
-let indReady = false;
-
-function placeIndicator(index, animate = true) {
-  const btn = capsuleBtns[index];
-  if (!btn) return;
-
-  const targetX = btn.offsetLeft - 4;
-  if (animate) {
-    indSpring.to = targetX;
-    indSize.to = 38;
-  } else {
-    indSpring.at = targetX;
-    indSpring.to = targetX;
-    indSpring.speed = 0;
-    indSize.at = 38;
-    indSize.to = 38;
-    indSize.speed = 0;
-    capsuleIndicator.style.transform = `translateX(${targetX}px)`;
-    capsuleIndicator.style.width = '38px';
-    capsuleIndicator.style.height = '38px';
-    capsuleIndicator.style.top = '4px';
-  }
-
-  capsuleBtns.forEach((b, i) => b.classList.toggle('active', i === index));
-
-  isConv = index === 1;
-  viewCalc.classList.toggle('active', !isConv);
-  viewConv.classList.toggle('active', isConv);
-
-  indReady = true;
-}
-
-function tickIndicator() {
-  if (!indReady) {
-    requestAnimationFrame(tickIndicator);
-    return;
-  }
-
-  // пружина позиции
-  indSpring.speed += (indSpring.to - indSpring.at) * 0.045 - indSpring.speed * 0.2;
-  indSpring.at += indSpring.speed;
-
-  // пружина размера
-  indSize.speed += (indSize.to - indSize.at) * 0.08 - indSize.speed * 0.25;
-  indSize.at += indSize.speed;
-
-  const size = indSize.at;
-  const top = (46 - size) / 2;
-
-  capsuleIndicator.style.transform = `translateX(${indSpring.at}px)`;
-  capsuleIndicator.style.width = size + 'px';
-  capsuleIndicator.style.height = size + 'px';
-  capsuleIndicator.style.top = top + 'px';
-
-  requestAnimationFrame(tickIndicator);
-}
-requestAnimationFrame(tickIndicator);
-
-capsuleBtns.forEach((btn, i) => {
-  btn.addEventListener('click', () => {
-    vibrate(10);
-    capsuleIndex = i;
-    placeIndicator(i);
-  });
-});
-
-/* Перетаскивание индикатора */
-let dragStartX = 0;
-let dragActive = false;
-let dragMoved = false;
-let dragStartLeft = 0;
-
-capsule.addEventListener('pointerdown', (e) => {
-  dragActive = true;
-  dragMoved = false;
-  dragStartX = e.clientX;
-
-  const btn = capsuleBtns[capsuleIndex];
-  dragStartLeft = btn ? btn.offsetLeft - 4 : 0;
-
-  capsuleDragging = true;
-  indSize.to = 42;
-  try { capsule.setPointerCapture(e.pointerId); } catch {}
-});
-
-capsule.addEventListener('pointermove', (e) => {
-  if (!dragActive) return;
-  const dx = e.clientX - dragStartX;
-  if (Math.abs(dx) > 6) dragMoved = true;
-
-  const firstBtn = capsuleBtns[0];
-  const lastBtn = capsuleBtns[capsuleBtns.length - 1];
-  const minX = (firstBtn ? firstBtn.offsetLeft - 4 : 0);
-  const maxX = (lastBtn ? lastBtn.offsetLeft - 4 : 0);
-
-  let x = dragStartLeft + dx;
-  x = Math.max(minX, Math.min(maxX, x));
-
-  indSpring.to = x;
-});
-
-function endCapsuleDrag(e) {
-  if (!dragActive) return;
-  dragActive = false;
-  capsuleDragging = false;
-  indSize.to = 38;
-
-  if (dragMoved) {
-    const rect = capsule.getBoundingClientRect();
-    const center = rect.left + rect.width / 2;
-    const newIndex = e.clientX < center ? 0 : 1;
-    capsuleIndex = newIndex;
-    placeIndicator(newIndex);
-    vibrate(10);
-  } else {
-    placeIndicator(capsuleIndex);
-  }
-}
-
-capsule.addEventListener('pointerup', endCapsuleDrag);
-capsule.addEventListener('pointercancel', endCapsuleDrag);
 
   /* ---------- Converter click (заглушка) ---------- */
   document.getElementById('convGrid').addEventListener('click', (e) => {
@@ -431,15 +457,6 @@ capsule.addEventListener('pointercancel', endCapsuleDrag);
     else if (k === 'Escape') { vibrate(9); clearAll(); }
     else if (k === 'Backspace') { vibrate(9); backspace(); }
     else if (k === '%') { vibrate(9); percent(); }
-  });
-
-  closeBtn.addEventListener('click', closeDrawer);
-  overlay.addEventListener('click', closeDrawer);
-  clearHistoryBtn.addEventListener('click', () => {
-    vibrate(15);
-    history = [];
-    saveHistory();
-    renderHistory();
   });
 
   /* ---------- Liquid press effect (spring physics) ---------- */
