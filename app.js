@@ -276,11 +276,19 @@
     const y = mix(A.y, B.y, t), top = mix(A.y, B.y, 0.37 * q);
     const early = clamp(t / 0.05 / Math.max(1, SET.neck));
     const hang = Math.min(sag * Math.abs(B.y - A.y), Math.max(0, h / 2 - (y - top) * down));
-    return {
-      drop: { x: mix(A.x, B.x, t), y: y + hang * down, w, h, r: Math.min(B.r + hang, w / 2, h / 2) },
-      rest: { x: mix(A.x, B.x, 0.37 * q), y: top + lift * R * down, w: A.w * less, h: A.h * less, r: A.r * less },
-      neck: Math.max(0.001, SET.neck * R * 1.2 * early * (1 - clamp((t - 0.55) / 0.45))),
-    };
+const endFade = clamp((t - 0.7) / 0.3);
+const rest = {
+  x: mix(A.x, B.x, 0.37 * q),
+  y: top + lift * R * down,
+  w: A.w * less * (1 - endFade),
+  h: A.h * less * (1 - endFade),
+  r: A.r * less * (1 - endFade)
+};
+return {
+  drop: { x: mix(A.x, B.x, t), y: y + hang * down, w, h, r: Math.min(B.r + hang, w / 2, h / 2) },
+  rest,
+  neck: Math.max(0.001, SET.neck * R * 1.2 * early * (1 - clamp((t - 0.55) / 0.45))),
+};
   }
 
   class Frost {
