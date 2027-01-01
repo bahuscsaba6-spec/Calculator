@@ -96,78 +96,59 @@ body.sheet-open .app {
 }
 .capsule-btn.active img { opacity: 1; }
 
-/* Menu drop (goo) */
+/* Menu drop (flow) */
 .menu-wrap { position: relative; }
-.goo-defs { position: absolute; width: 0; height: 0; }
-
-.menu-flow {
+.flow {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  touch-action: none;
-}
-
-.menu-flow::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
   width: 46px;
   height: 46px;
-  border-radius: 50%;
-  background: rgba(255,255,255,0.07);
-  filter: url(#goo);
-  pointer-events: none;
   z-index: 1;
-}
-
-.menu-pill {
-  position: absolute;
-  top: 54px;
-  right: 0;
-  width: 170px;
-  height: 116px;
-  border-radius: 18px;
-  background: rgba(30,30,32,0.92);
-  border: 1px solid rgba(255,255,255,0.12);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: 0 10px 30px rgba(0,0,0,0.45);
-  transform-origin: calc(100% - 23px) -8px;
-  transform: scale(0.08);
-  opacity: 0;
-  pointer-events: none;
-  will-change: transform, opacity;
-  z-index: 2;
-}
-.menu-pill.open { pointer-events: auto; }
-
-.drop-menu {
-  position: absolute;
-  top: 60px;
-  right: 6px;
-  width: 158px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  z-index: 3;
-  pointer-events: none;
-}
-.drop-menu.open { pointer-events: auto; }
-
-.drop-item {
-  border: none;
-  background: transparent;
   color: #fff;
-  font-size: 16px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  text-align: left;
-  transition: background .15s;
-  opacity: 0;
+  touch-action: none;
 }
-.drop-item:active { background: rgba(255,255,255,0.1); }
+.flow.live { z-index: 5; }
+.flow button { margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.key-menu {
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.07);
+  touch-action: none;
+}
+.panel {
+  position: absolute;
+  border-radius: 18px;
+  visibility: hidden;
+  touch-action: none;
+}
+.live .panel { visibility: visible; }
+.open .key-menu { pointer-events: none; }
+
+.menu {
+  min-width: 170px;
+  padding: 6px;
+  right: 0;
+  top: 54px;
+}
+.menu button {
+  display: flex; align-items: center;
+  width: 100%; height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 16px; font-weight: 500; text-align: left;
+  color: #fff;
+}
+.panel button:is(.at, :active) { background: rgba(255,255,255,0.1); }
+
+/* Frost (матовое стекло под каплей) */
+.cast, .pane { position: absolute; pointer-events: none; }
+.pane {
+  background: rgba(30,30,32,0.92);
+  -webkit-backdrop-filter: blur(16px) saturate(1.8);
+  backdrop-filter: blur(16px) saturate(1.8);
+}
+.cast svg { width: 100%; height: 100%; overflow: visible; fill: rgba(0,0,0,0.2); stroke: none; filter: blur(9px); }
 
 .display-area {
   flex: 1; display: flex; flex-direction: column;
