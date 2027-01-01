@@ -11,15 +11,14 @@
   const collapseBtn     = document.getElementById('collapseBtn');
   const viewCalc        = document.getElementById('viewCalc');
   const viewConv        = document.getElementById('viewConv');
-  const viewHistory     = document.getElementById('viewHistory');
-  const viewSettings    = document.getElementById('viewSettings');
   const capsule         = document.getElementById('capsule');
   const capsuleIndicator= document.getElementById('capsuleIndicator');
   const capsuleBtns     = document.querySelectorAll('.capsule-btn');
   const dropMenu        = document.getElementById('dropMenu');
-  const historyBack     = document.getElementById('historyBack');
   const historyClear    = document.getElementById('historyClear');
-  const settingsBack    = document.getElementById('settingsBack');
+  const sheetOverlay    = document.getElementById('sheetOverlay');
+  const sheetHistory    = document.getElementById('sheetHistory');
+  const sheetSettings   = document.getElementById('sheetSettings');
 
   /* ---------- State ---------- */
   let current = '0';
@@ -29,7 +28,6 @@
   let history = [];
   let sciMode = false;
   let isConv = false;
-  let currentScreen = 'calc'; // 'calc' | 'conv' | 'history' | 'settings'
   const STORAGE_KEY = 'calc_history_v2';
 
   /* ---------- Vibration ---------- */
@@ -225,29 +223,76 @@
         op = null;
         overwrite = true;
         updateDisplay();
-        showScreen('calc');
+        closeSheets();
       });
       historyList.appendChild(li);
     });
   }
 
-  /* ---------- Screens ---------- */
-  function showScreen(name) {
-    currentScreen = name;
-    viewCalc.classList.toggle('active', name === 'calc');
-    viewConv.classList.toggle('active', name === 'conv');
-    viewHistory.classList.toggle('active', name === 'history');
-    viewSettings.classList.toggle('active', name === 'settings');
-    isConv = name === 'conv';
+  /* ---------- Sheets ---------- */
+  let activeSheet = null;
+
+  function openSheet(sheet) {
+    activeSheet = sheet;
+    sheet.classList.add('open');
+    sheetOverlay.classList.add('open');
+    document.body.classList.add('sheet-open');
+    sheet.style.transform = '';
   }
 
-  /* ---------- Drop menu ---------- */
-  function openMenu() {
-    dropMenu.classList.add('open');
+  function closeSheets() {
+    if (!activeSheet) return;
+    activeSheet.classList.remove('open');
+    activeSheet.style.transform = '';
+    activeSheet = null;
+    sheetOverlay.classList.remove('open');
+    document.body.classList.remove('sheet-open');
   }
-  function closeMenu() {
-    dropMenu.classList.remove('open');
+
+  sheetOverlay.addEventListener('click', closeSheets);
+
+  // Свайп за ручку / шторку вниз
+  function initSheetDrag(sheet) {
+    const handle = sheet.querySelector('.sheet-handle');
+    let startY = 0;
+    let currentY = 0;
+    let dragging = false;
+
+    handle.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      startY = e.clientY;
+      currentY = 0;
+      sheet.classList.add('dragging');
+      try { handle.setPointerCapture(e.pointerId); } catch {}
+    });
+
+    handle.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      currentY = Math.max(0, e.clientY - startY);
+      sheet.style.transform = `translateY(${currentY}px)`;
+    });
+
+    function endDrag() {
+      if (!dragging) return;
+      dragging = false;
+      sheet.classList.remove('dragging');
+      if (currentY > 80) {
+        closeSheets();
+      } else {
+        sheet.style.transform = '';
+      }
+    }
+
+    handle.addEventListener('pointerup', endDrag);
+    handle.addEventListener('pointercancel', endDrag);
   }
+
+  initSheetDrag(sheetHistory);
+  initSheetDrag(sheetSettings);
+
+  /* ---------- Menu drop ---------- */
+  function openMenu() { dropMenu.classList.add('open'); }
+  function closeMenu() { dropMenu.classList.remove('open'); }
 
   menuBtn.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -266,12 +311,9 @@
     if (!item) return;
     vibrate(10);
     closeMenu();
-    if (item.dataset.menu === 'history') showScreen('history');
-    else if (item.dataset.menu === 'settings') showScreen('settings');
+    if (item.dataset.menu === 'history') openSheet(sheetHistory);
+    else if (item.dataset.menu === 'settings') openSheet(sheetSettings);
   });
-
-  historyBack.addEventListener('click', () => { vibrate(10); showScreen('calc'); });
-  settingsBack.addEventListener('click', () => { vibrate(10); showScreen('calc'); });
 
   historyClear.addEventListener('click', () => {
     vibrate(15);
@@ -311,7 +353,8 @@
     capsuleBtns.forEach((b, i) => b.classList.toggle('active', i === index));
 
     isConv = index === 1;
-    showScreen(isConv ? 'conv' : 'calc');
+    viewCalc.classList.toggle('active', !isConv);
+    viewConv.classList.toggle('active', isConv);
 
     indReady = true;
   }
@@ -454,7 +497,7 @@
     else if (k === '*') { vibrate(9); applyOperator('×'); }
     else if (k === '/') { e.preventDefault(); vibrate(9); applyOperator('÷'); }
     else if (k === 'Enter' || k === '=') { vibrate(14); equals(); }
-    else if (k === 'Escape') { vibrate(9); clearAll(); }
+    else if (k === 'Escape') { vibrate(9); if (activeSheet) closeSheets(); else clearAll(); }
     else if (k === 'Backspace') { vibrate(9); backspace(); }
     else if (k === '%') { vibrate(9); percent(); }
   });
@@ -513,7 +556,7 @@
   requestAnimationFrame(tick);
 
   function pressStart(e) {
-    const closest = e.target.closest('.key, .round-btn, .conv-item, .clear-history');
+    const closest = e.target.closest('.key, .round-btn, .conv-item');
     if (!closest) return;
     const btn = closest.classList.contains('conv-item')
       ? closest.querySelector('.conv-icon')
