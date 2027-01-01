@@ -359,7 +359,7 @@
 
     turn(on) {
       if (this.open === on) return;
-      this.el.classList.toggle('live', on || this.t.x > 0.02);
+      this.el.classList.toggle('live', on);
       this.t.to = this.way.to = on ? 1 : 0;
       this.el.classList.toggle('open', on);
       this.key.setAttribute('aria-expanded', on);
