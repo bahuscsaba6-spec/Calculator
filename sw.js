@@ -1,4 +1,4 @@
-const CACHE = 'calc-v70';
+const CACHE = 'calc-v71';
 const ASSETS = ['./', './index.html', './style.css', './app.js', './manifest.json'];
 
 self.addEventListener('install', (event) => {
