@@ -238,20 +238,29 @@
     sheetOverlay.classList.add('open');
     document.body.classList.add('sheet-open');
     sheet.style.transform = '';
+    if (!window.history.state || !window.history.state.sheet) {
+      window.history.pushState({ sheet: true }, '');
+    }
   }
 
-  function closeSheets() {
+  function closeSheets(fromPop = false) {
     if (!activeSheet) return;
     activeSheet.classList.remove('open');
     activeSheet.style.transform = '';
     activeSheet = null;
     sheetOverlay.classList.remove('open');
     document.body.classList.remove('sheet-open');
+    if (!fromPop && window.history.state && window.history.state.sheet) {
+      window.history.back();
+    }
   }
+
+  window.addEventListener('popstate', () => {
+    if (activeSheet) closeSheets(true);
+  });
 
   sheetOverlay.addEventListener('click', closeSheets);
 
-  // Свайп за ручку / шторку вниз
   function initSheetDrag(sheet) {
     const handle = sheet.querySelector('.sheet-handle');
     let startY = 0;
@@ -290,9 +299,23 @@
   initSheetDrag(sheetHistory);
   initSheetDrag(sheetSettings);
 
-  /* ---------- Menu drop ---------- */
-  function openMenu() { dropMenu.classList.add('open'); }
-  function closeMenu() { dropMenu.classList.remove('open'); }
+  /* ---------- Menu drop (spring) ---------- */
+  const menuSX = { at: 0.08, to: 0.08, speed: 0 };
+  const menuSY = { at: 0.08, to: 0.08, speed: 0 };
+  const menuOp = { at: 0, to: 0 };
+
+  function openMenu() {
+    dropMenu.classList.add('open');
+    menuSX.to = 1;
+    menuSY.to = 1;
+    menuOp.to = 1;
+  }
+  function closeMenu() {
+    dropMenu.classList.remove('open');
+    menuSX.to = 0.08;
+    menuSY.to = 0.08;
+    menuOp.to = 0;
+  }
 
   menuBtn.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -497,7 +520,12 @@
     else if (k === '*') { vibrate(9); applyOperator('×'); }
     else if (k === '/') { e.preventDefault(); vibrate(9); applyOperator('÷'); }
     else if (k === 'Enter' || k === '=') { vibrate(14); equals(); }
-    else if (k === 'Escape') { vibrate(9); if (activeSheet) closeSheets(); else clearAll(); }
+    else if (k === 'Escape') {
+      vibrate(9);
+      if (activeSheet) closeSheets();
+      else if (dropMenu.classList.contains('open')) closeMenu();
+      else clearAll();
+    }
     else if (k === 'Backspace') { vibrate(9); backspace(); }
     else if (k === '%') { vibrate(9); percent(); }
   });
@@ -551,6 +579,20 @@
       stepSpring(sp.y);
       applyTransform(btn);
     });
+
+    // Пружина выпадающего меню
+    menuSX.speed += (menuSX.to - menuSX.at) * 0.05 - menuSX.speed * 0.2;
+    menuSX.at += menuSX.speed;
+
+    menuSY.speed += (menuSY.to - menuSY.at) * 0.035 - menuSY.speed * 0.17;
+    menuSY.at += menuSY.speed;
+
+    menuOp.at += (menuOp.to - menuOp.at) * 0.25;
+    if (menuOp.to === 0 && menuOp.at < 0.005) menuOp.at = 0;
+
+    dropMenu.style.transform = `scale(${menuSX.at.toFixed(4)}, ${menuSY.at.toFixed(4)})`;
+    dropMenu.style.opacity = menuOp.at.toFixed(3);
+
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
