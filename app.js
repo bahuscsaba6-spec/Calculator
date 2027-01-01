@@ -14,7 +14,6 @@
   const capsuleIndicator= document.getElementById('capsuleIndicator');
   const capsuleBtns     = document.querySelectorAll('.capsule-btn');
   const dropMenu        = document.getElementById('dropMenu');
-  const menuPill        = document.getElementById('menuPill');
   const historyClear    = document.getElementById('historyClear');
   const sheetOverlay    = document.getElementById('sheetOverlay');
   const sheetHistory    = document.getElementById('sheetHistory');
@@ -243,40 +242,197 @@
   initSheetDrag(sheetHistory);
   initSheetDrag(sheetSettings);
 
-  /* Menu drop */
-  const menuSX = { at: 0.08, to: 0.08, speed: 0 };
-  const menuSY = { at: 0.08, to: 0.08, speed: 0 };
-  const menuOp = { at: 0, to: 0 };
+/* ---------- Menu drop (flow) ---------- */
+const SET = { speed: 22, bounce: 0.8, neck: 1 };
 
-  function openMenu() {
-    menuPill.classList.add('open');
-    dropMenu.classList.add('open');
-    menuSX.to = 1; menuSY.to = 1; menuOp.to = 1;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const mix = (a, b, t) => a + (b - a) * t;
+
+class Spring {
+  x = 0; v = 0; to = 0;
+  step(dt, speed, bounce) {
+    this.v += (speed * speed * (this.to - this.x) - 2 * bounce * speed * this.v) * dt;
+    this.x += this.v * dt;
   }
-  function closeMenu() {
-    menuPill.classList.remove('open');
-    dropMenu.classList.remove('open');
-    menuSX.to = 0.08; menuSY.to = 0.08; menuOp.to = 0;
+  still(near = 0.002) { return Math.abs(this.to - this.x) < near && Math.abs(this.v) < near * 20; }
+  stop() { this.x = this.to; this.v = 0; }
+}
+
+function edge(x, y, g) {
+  const a = Math.abs(x - g.x) - g.w / 2 + g.r;
+  const b = Math.abs(y - g.y) - g.h / 2 + g.r;
+  return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - g.r;
+}
+
+function both(x, y, drop, rest, neck) {
+  const a = edge(x, y, drop), b = edge(x, y, rest);
+  const near = Math.max(0, neck - Math.abs(a - b));
+  return Math.min(a, b) - near * near / 4 / neck;
+}
+
+function between(t, sag, lift, A, B) {
+  t = Math.max(t, 0);
+  const q = Math.min(t, 1), R = Math.min(A.w, A.h) / 2;
+  const down = B.y < A.y ? -1 : 1, less = 1 - 0.34 * q;
+  const w = mix(0.85 * R, B.w, t), h = mix(0.85 * R, B.h, t);
+  const y = mix(A.y, B.y, t), top = mix(A.y, B.y, 0.37 * q);
+  const early = clamp(t / 0.05 / Math.max(1, SET.neck));
+  const hang = Math.min(sag * Math.abs(B.y - A.y), Math.max(0, h / 2 - (y - top) * down));
+  return {
+    drop: { x: mix(A.x, B.x, t), y: y + hang * down, w, h, r: Math.min(B.r + hang, w / 2, h / 2) },
+    rest: { x: mix(A.x, B.x, 0.37 * q), y: top + lift * R * down, w: A.w * less, h: A.h * less, r: A.r * less },
+    neck: Math.max(0.001, SET.neck * R * 1.2 * early * (1 - clamp((t - 0.55) / 0.45))),
+  };
+}
+
+class Frost {
+  add(flow) {
+    this.flow = flow;
+    flow.el.insertAdjacentHTML('afterbegin', '<i class="cast"><svg><path/></svg></i><i class="pane"></i>');
+    [this.cast, this.pane] = flow.el.children;
+    new ResizeObserver(() => { flow.measure(); this.draw(); }).observe(flow.el.offsetParent);
   }
+  draw() {
+    const { el } = this.flow;
+    const { drop, rest, neck } = this.flow.shape;
+    const far = drop.w + drop.h + rest.w, points = [];
+    for (let i = 0; i < 240; i++) {
+      const a = i / 120 * Math.PI, c = Math.cos(a), s = Math.sin(a);
+      let r = far;
+      for (let j = 0; j < 40; j++) {
+        const d = both(drop.x + c * r, drop.y + s * r, drop, rest, neck);
+        r -= d;
+        if (d < 0.02) break;
+      }
+      points.push((drop.x + c * r).toFixed(1) + ' ' + (drop.y + s * r).toFixed(1));
+    }
+    const d = `M${points.join('L')}Z`;
+    const { clientWidth: w, clientHeight: h } = el.offsetParent;
+    for (const e of [this.cast, this.pane]) {
+      Object.assign(e.style, { left: -el.offsetLeft + 'px', top: -el.offsetTop + 'px', width: w + 'px', height: h + 'px' });
+    }
+    this.pane.style.clipPath = `path("${d}")`;
+    this.cast.style.clipPath = `path(evenodd, "M0 0H${w}V${h}H0Z${d}")`;
+    this.cast.querySelector('path').setAttribute('d', d);
+  }
+}
 
-  menuBtn.addEventListener('click', (e) => {
-    e.stopPropagation(); vibrate(10);
-    menuPill.classList.contains('open') ? closeMenu() : openMenu();
-  });
+class Flow {
+  t = new Spring(); sag = new Spring(); lift = new Spring(); way = new Spring(); x = new Spring(); y = new Spring();
+  constructor(el, paint) {
+    this.el = el; this.paint = paint;
+    this.key = el.querySelector('.key-menu');
+    this.panel = el.querySelector('.panel');
+    paint.add(this);
+    this.measure();
+    this.key.addEventListener('pointerdown', e => {
+      if (!e.button && !this.open) this.turn(true);
+    });
+    el.addEventListener('keydown', e => this.keys(e));
+    el.addEventListener('focusout', e => { if (e.relatedTarget && !el.contains(e.relatedTarget)) this.turn(false); });
+  }
+  get open() { return this.t.to === 1; }
 
-  document.addEventListener('click', (e) => {
-    if (!menuPill.classList.contains('open')) return;
-    if (e.target.closest('#menuPill') || e.target.closest('#dropMenu')) return;
-    closeMenu();
-  });
+  measure() {
+    const { el, key, panel } = this;
+    const box = e => {
+      const w = e.offsetWidth, h = e.offsetHeight;
+      return { x: el.offsetLeft + e.offsetLeft + w / 2, y: el.offsetTop + e.offsetTop + h / 2, w, h, r: Math.min(parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0, w / 2, h / 2) };
+    };
+    this.A = box(key); this.B = box(panel); this.put();
+  }
+  turn(on) {
+    if (this.open === on) return;
+    this.el.classList.toggle('live', on || this.t.x > 0.02);
+    this.t.to = this.way.to = on ? 1 : 0;
+    this.el.classList.toggle('open', on);
+    this.key.setAttribute('aria-expanded', on);
+    if (!on && this.panel.contains(document.activeElement)) document.activeElement.blur();
+    wake(this);
+  }
+  step(dt) {
+    const { t, sag, lift } = this, on = this.open;
+    t.step(dt, on ? SET.speed : SET.speed * 0.6, on ? SET.bounce : Math.min(1, SET.bounce + 0.03));
+    this.way.step(dt, 42, 1);
+    sag.to = on ? Math.max(0, 1.9 * t.v / SET.speed) : Math.max(0, -0.9 * t.v / SET.speed) * clamp(t.x) ** 1.6;
+    sag.step(dt, on ? 45 : 76, 1);
+    lift.to = on ? 0 : 1.6 * t.v / SET.speed;
+    lift.step(dt, 26, 0.8);
+    this.x.step(dt, 22, 0.7); this.y.step(dt, 22, 0.7);
+  }
+  rest() {
+    if (![this.t, this.sag, this.lift, this.way].every(s => s.still()) || !this.x.still(0.05) || !this.y.still(0.05)) return false;
+    for (const s of [this.t, this.sag, this.lift, this.way, this.x, this.y]) s.stop();
+    if (!this.open) this.el.classList.remove('live');
+    return true;
+  }
+  get shape() {
+    const { t, A, B, x, y } = this;
+    if (!t.x && !t.to) return { drop: A, rest: A, neck: 0.001 };
+    const s = between(t.x, this.sag.x, this.lift.x, A, B), d = s.drop;
+    s.drop = { ...d, x: d.x + x.x, y: d.y + y.x, w: d.w + Math.abs(x.x) * 0.5, h: d.h + Math.abs(y.x) * 0.5 };
+    return s;
+  }
+  put() {
+    const { drop, rest } = this.shape;
+    const { A, B, key, panel } = this;
+    const t = clamp(this.t.x), w = clamp(this.way.x);
+    const set = (e, x, y, sx, sy, seen, blur) => {
+      e.style.transform = Math.abs(x) + Math.abs(y) + Math.abs(sx - 1) + Math.abs(sy - 1) > 0.001
+        ? `translate(${x}px, ${y}px) scale(${sx}, ${sy})` : '';
+      e.style.opacity = seen;
+      e.style.filter = blur > 0.3 ? `blur(${blur}px)` : '';
+    };
+    const come = clamp((t - 0.3) / 0.7);
+    const leave = clamp((t - 0.77) / 0.2);
+    set(panel, drop.x - B.x, drop.y - B.y, drop.w / B.w, drop.h / B.h, mix(leave, come, w), 10 * (1 - t));
+    const k = mix(1 - 0.65 * t, 1, w);
+    set(key, rest.x - A.x, rest.y - A.y, k, k, mix((1 - t) ** 0.6, 1 - clamp(t / 0.2), w), w * Math.min(6, 30 * t));
+  }
+  keys(e) {
+    if (!this.open) return;
+    const all = [...this.panel.querySelectorAll('button')];
+    const at = all.indexOf(document.activeElement);
+    const by = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (e.key === 'Escape') { this.turn(false); this.key.focus(); }
+    else if (by) { e.preventDefault(); all[(at + by + all.length) % all.length].focus(); }
+  }
+}
 
-  dropMenu.addEventListener('click', (e) => {
-    const item = e.target.closest('.drop-item');
-    if (!item) return;
-    vibrate(10); closeMenu();
-    if (item.dataset.menu === 'history') openSheet(sheetHistory);
-    else if (item.dataset.menu === 'settings') openSheet(sheetSettings);
-  });
+const busy = new Set();
+let then = 0;
+function wake(it) {
+  if (!busy.size) { then = performance.now(); requestAnimationFrame(frame); }
+  busy.add(it);
+}
+function frame(now) {
+  const dt = clamp((now - then) / 1000, 0, 0.04);
+  then = now;
+  const paints = new Set();
+  for (const it of [...busy]) {
+    for (let i = 0; i < 10; i++) it.step(dt / 10);
+    if (it.rest()) busy.delete(it);
+    it.put?.(); paints.add(it.paint);
+  }
+  for (const p of paints) p?.draw();
+  if (busy.size) requestAnimationFrame(frame);
+}
+
+const menuFrost = new Frost();
+const menuFlow = new Flow(document.getElementById('menuFlow'), menuFrost);
+
+menuFlow.panel.addEventListener('click', (e) => {
+  const item = e.target.closest('button');
+  if (!item) return;
+  vibrate(10);
+  menuFlow.turn(false);
+  if (item.dataset.menu === 'history') openSheet(sheetHistory);
+  else if (item.dataset.menu === 'settings') openSheet(sheetSettings);
+});
+
+document.addEventListener('pointerdown', (e) => {
+  if (menuFlow.open && !menuFlow.el.contains(e.target)) menuFlow.turn(false);
+}, true);
 
   historyClear.addEventListener('click', () => {
     vibrate(15); history = []; saveHistory(); renderHistory();
@@ -471,21 +627,6 @@
       applyTransform(btn);
     });
 
-    // Пружина выпадающего меню
-    menuSX.speed += (menuSX.to - menuSX.at) * 0.16 - menuSX.speed * 0.45;
-    menuSX.at += menuSX.speed;
-    menuSY.speed += (menuSY.to - menuSY.at) * 0.14 - menuSY.speed * 0.42;
-    menuSY.at += menuSY.speed;
-    menuOp.at += (menuOp.to - menuOp.at) * 0.3;
-    if (menuOp.to === 0 && menuOp.at < 0.005) menuOp.at = 0;
-
-    menuPill.style.transform = `scale(${menuSX.at.toFixed(4)}, ${menuSY.at.toFixed(4)})`;
-    menuPill.style.opacity = menuOp.at.toFixed(3);
-
-    const textFade = Math.max(0, Math.min(1, (menuOp.at - 0.4) / 0.6));
-    dropMenu.querySelectorAll('.drop-item').forEach(el => {
-      el.style.opacity = textFade.toFixed(3);
-    });
 
     requestAnimationFrame(tick);
   }
