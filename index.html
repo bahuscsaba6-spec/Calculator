@@ -12,7 +12,6 @@
 </head>
 <body>
   <div class="app">
-    <!-- Верхняя панель -->
     <header class="topbar" id="topbar">
       <button class="round-btn" id="collapseBtn" aria-label="Свернуть">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -32,19 +31,36 @@
       </div>
 
       <div class="menu-wrap" id="menuWrap">
-        <button class="round-btn" id="menuBtn" aria-label="Меню">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-            <circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/>
-          </svg>
-        </button>
-        <div class="drop-menu" id="dropMenu">
-          <button class="drop-item" data-menu="history">История</button>
-          <button class="drop-item" data-menu="settings">Настройки</button>
+        <svg class="goo-defs" width="0" height="0" aria-hidden="true">
+          <defs>
+            <filter id="goo">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="8" result="blur"/>
+              <feColorMatrix in="blur" mode="matrix"
+                values="1 0 0 0 0
+                        0 1 0 0 0
+                        0 0 1 0 0
+                        0 0 0 20 -10" result="goo"/>
+              <feBlend in="SourceGraphic" in2="goo"/>
+            </filter>
+          </defs>
+        </svg>
+
+        <div class="menu-flow" id="menuFlow">
+          <div class="menu-pill" id="menuPill">
+            <div class="drop-menu" id="dropMenu">
+              <button class="drop-item" data-menu="history">История</button>
+              <button class="drop-item" data-menu="settings">Настройки</button>
+            </div>
+          </div>
+          <button class="round-btn" id="menuBtn" aria-label="Меню">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+              <circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/>
+            </svg>
+          </button>
         </div>
       </div>
     </header>
 
-    <!-- Вид: Калькулятор -->
     <div class="view active" id="viewCalc">
       <main class="display-area">
         <div class="expression" id="expression"></div>
@@ -91,7 +107,6 @@
       </section>
     </div>
 
-    <!-- Вид: Конвертер -->
     <div class="view" id="viewConv">
       <main class="conv-area">
         <div class="conv-grid" id="convGrid">
@@ -156,10 +171,8 @@
     </div>
   </div>
 
-  <!-- Оверлей (блюр) -->
   <div class="sheet-overlay" id="sheetOverlay"></div>
 
-  <!-- Шторка: История -->
   <div class="sheet" id="sheetHistory">
     <div class="sheet-handle" data-sheet-handle="history">
       <span class="handle-bar"></span>
@@ -172,7 +185,6 @@
     <button class="clear-history" id="historyClear">Очистить</button>
   </div>
 
-  <!-- Шторка: Настройки -->
   <div class="sheet" id="sheetSettings">
     <div class="sheet-handle" data-sheet-handle="settings">
       <span class="handle-bar"></span>
