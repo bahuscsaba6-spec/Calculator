@@ -15,6 +15,7 @@
   const capsuleIndicator= document.getElementById('capsuleIndicator');
   const capsuleBtns     = document.querySelectorAll('.capsule-btn');
   const dropMenu        = document.getElementById('dropMenu');
+  const menuPill        = document.getElementById('menuPill');
   const historyClear    = document.getElementById('historyClear');
   const sheetOverlay    = document.getElementById('sheetOverlay');
   const sheetHistory    = document.getElementById('sheetHistory');
@@ -299,19 +300,19 @@
   initSheetDrag(sheetHistory);
   initSheetDrag(sheetSettings);
 
-  /* ---------- Menu drop (spring) ---------- */
+  /* ---------- Menu drop (spring + goo) ---------- */
   const menuSX = { at: 0.08, to: 0.08, speed: 0 };
   const menuSY = { at: 0.08, to: 0.08, speed: 0 };
   const menuOp = { at: 0, to: 0 };
 
   function openMenu() {
-    dropMenu.classList.add('open');
+    menuPill.classList.add('open');
     menuSX.to = 1;
     menuSY.to = 1;
     menuOp.to = 1;
   }
   function closeMenu() {
-    dropMenu.classList.remove('open');
+    menuPill.classList.remove('open');
     menuSX.to = 0.08;
     menuSY.to = 0.08;
     menuOp.to = 0;
@@ -320,12 +321,12 @@
   menuBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     vibrate(10);
-    dropMenu.classList.contains('open') ? closeMenu() : openMenu();
+    menuPill.classList.contains('open') ? closeMenu() : openMenu();
   });
 
   document.addEventListener('click', (e) => {
-    if (!dropMenu.classList.contains('open')) return;
-    if (e.target.closest('#dropMenu')) return;
+    if (!menuPill.classList.contains('open')) return;
+    if (e.target.closest('#menuPill')) return;
     closeMenu();
   });
 
@@ -414,7 +415,6 @@
     });
   });
 
-  /* Перетаскивание индикатора */
   let dragStartX = 0;
   let dragActive = false;
   let dragMoved = false;
@@ -475,7 +475,6 @@
     else document.documentElement.requestFullscreen?.().catch(() => {});
   });
 
-  /* ---------- Converter click (заглушка) ---------- */
   document.getElementById('convGrid').addEventListener('click', (e) => {
     const item = e.target.closest('.conv-item');
     if (!item) return;
@@ -523,7 +522,7 @@
     else if (k === 'Escape') {
       vibrate(9);
       if (activeSheet) closeSheets();
-      else if (dropMenu.classList.contains('open')) closeMenu();
+      else if (menuPill.classList.contains('open')) closeMenu();
       else clearAll();
     }
     else if (k === 'Backspace') { vibrate(9); backspace(); }
@@ -590,8 +589,15 @@
     menuOp.at += (menuOp.to - menuOp.at) * 0.3;
     if (menuOp.to === 0 && menuOp.at < 0.005) menuOp.at = 0;
 
-    dropMenu.style.transform = `scale(${menuSX.at.toFixed(4)}, ${menuSY.at.toFixed(4)})`;
+    menuPill.style.transform = `scale(${menuSX.at.toFixed(4)}, ${menuSY.at.toFixed(4)})`;
+    menuPill.style.opacity = menuOp.at.toFixed(3);
     dropMenu.style.opacity = menuOp.at.toFixed(3);
+
+    // Плавное появление текста
+    const textFade = Math.max(0, Math.min(1, (menuOp.at - 0.4) / 0.6));
+    dropMenu.querySelectorAll('.drop-item').forEach(el => {
+      el.style.opacity = textFade.toFixed(3);
+    });
 
     requestAnimationFrame(tick);
   }
