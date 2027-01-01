@@ -108,7 +108,10 @@ body.sheet-open .app {
   touch-action: none;
 }
 .flow.live { z-index: 5; }
-.flow button { margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.flow button {
+  margin: 0; padding: 0; border: 0; background: none;
+  font: inherit; color: inherit; cursor: pointer;
+}
 
 .key-menu {
   position: absolute; inset: 0;
@@ -122,6 +125,7 @@ body.sheet-open .app {
   touch-action: none;
   z-index: 2;
 }
+
 .panel {
   position: absolute;
   border-radius: 18px;
@@ -148,20 +152,39 @@ body.sheet-open .app {
 }
 .panel button:is(.at, :active) { background: rgba(255,255,255,0.1); }
 
-/* Frost: подложка-капля на весь экран */
+/* Frost подложка */
 .cast, .pane {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 1;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+.flow.live .cast,
+.flow.live .pane {
+  opacity: 1;
 }
 .pane {
-  background: rgba(30,30,32,0.92);
-  -webkit-backdrop-filter: blur(16px) saturate(1.8);
-  backdrop-filter: blur(16px) saturate(1.8);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1);
+  background: rgba(46, 46, 54, 0.52);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
 }
-.cast svg { width: 100%; height: 100%; overflow: visible; fill: rgba(0,0,0,0.25); stroke: none; filter: blur(9px); }
+.cast svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.cast .shadow {
+  fill: rgba(0, 0, 0, 0.45);
+  stroke: none;
+  filter: blur(10px);
+}
+.cast .rim {
+  fill: rgba(255, 255, 255, 0.06);
+  stroke: rgba(255, 255, 255, 0.22);
+  stroke-width: 1.4;
+}
 
 .display-area {
   flex: 1; display: flex; flex-direction: column;
