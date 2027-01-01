@@ -12,7 +12,6 @@
   const capsule         = document.getElementById('capsule');
   const capsuleIndicator= document.getElementById('capsuleIndicator');
   const capsuleBtns     = document.querySelectorAll('.capsule-btn');
-  const dropMenu        = document.getElementById('dropMenu');
   const historyClear    = document.getElementById('historyClear');
   const sheetOverlay    = document.getElementById('sheetOverlay');
   const sheetHistory    = document.getElementById('sheetHistory');
@@ -276,26 +275,33 @@
     const y = mix(A.y, B.y, t), top = mix(A.y, B.y, 0.37 * q);
     const early = clamp(t / 0.05 / Math.max(1, SET.neck));
     const hang = Math.min(sag * Math.abs(B.y - A.y), Math.max(0, h / 2 - (y - top) * down));
-const endFade = clamp((t - 0.7) / 0.3);
-const rest = {
-  x: mix(A.x, B.x, 0.37 * q),
-  y: top + lift * R * down,
-  w: A.w * less * (1 - endFade),
-  h: A.h * less * (1 - endFade),
-  r: A.r * less * (1 - endFade)
-};
-return {
-  drop: { x: mix(A.x, B.x, t), y: y + hang * down, w, h, r: Math.min(B.r + hang, w / 2, h / 2) },
-  rest,
-  neck: Math.max(0.001, SET.neck * R * 1.2 * early * (1 - clamp((t - 0.55) / 0.45))),
-};
+    const endFade = clamp((t - 0.62) / 0.3);
+    const neckFade = 1 - clamp((t - 0.45) / 0.45);
+    const rest = {
+      x: mix(A.x, B.x, 0.37 * q),
+      y: top + lift * R * down,
+      w: A.w * less * (1 - endFade),
+      h: A.h * less * (1 - endFade),
+      r: A.r * less * (1 - endFade)
+    };
+    return {
+      drop: { x: mix(A.x, B.x, t), y: y + hang * down, w, h, r: Math.min(B.r + hang, w / 2, h / 2) },
+      rest,
+      neck: Math.max(0.001, SET.neck * R * 1.2 * early * neckFade),
+    };
   }
 
   class Frost {
     add(flow) {
       this.flow = flow;
-      flow.el.insertAdjacentHTML('afterbegin', '<i class="cast"><svg><path/></svg></i><i class="pane"></i>');
-      [this.cast, this.pane] = flow.el.children;
+      flow.el.insertAdjacentHTML(
+        'afterbegin',
+        '<i class="cast"><svg><path class="shadow"/><path class="rim"/></svg></i><i class="pane"></i>'
+      );
+      this.cast = flow.el.children[0];
+      this.pane = flow.el.children[1];
+      this.shadow = this.cast.querySelector('.shadow');
+      this.rim = this.cast.querySelector('.rim');
       this.draw();
     }
     draw() {
@@ -315,7 +321,8 @@ return {
       const w = window.innerWidth, h = window.innerHeight;
       this.pane.style.clipPath = `path("${d}")`;
       this.cast.style.clipPath = `path(evenodd, "M0 0H${w}V${h}H0Z${d}")`;
-      this.cast.querySelector('path').setAttribute('d', d);
+      this.shadow.setAttribute('d', d);
+      this.rim.setAttribute('d', d);
     }
   }
 
@@ -338,7 +345,12 @@ return {
     measure() {
       const box = e => {
         const r = e.getBoundingClientRect();
-        return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, r: Math.min(parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0, r.width / 2, r.height / 2) };
+        return {
+          x: r.left + r.width / 2,
+          y: r.top + r.height / 2,
+          w: r.width, h: r.height,
+          r: Math.min(parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0, r.width / 2, r.height / 2)
+        };
       };
       this.A = box(this.key);
       this.B = box(this.panel);
@@ -597,7 +609,7 @@ return {
     else if (k === '%') { vibrate(9); percent(); }
   });
 
-  /* Liquid press effect (spring physics) */
+  /* ---------- Liquid press effect ---------- */
   const spring = () => ({ at: 0, to: 0, speed: 0 });
   const springs = new Map();
 
