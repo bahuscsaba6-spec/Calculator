@@ -6,7 +6,6 @@
   const keypad          = document.getElementById('keypad');
   const historyList     = document.getElementById('historyList');
   const historyEmpty    = document.getElementById('historyEmpty');
-  const menuBtn         = document.getElementById('menuBtn');
   const collapseBtn     = document.getElementById('collapseBtn');
   const viewCalc        = document.getElementById('viewCalc');
   const viewConv        = document.getElementById('viewConv');
@@ -242,203 +241,210 @@
   initSheetDrag(sheetHistory);
   initSheetDrag(sheetSettings);
 
-/* ---------- Menu drop (flow) ---------- */
-const SET = { speed: 22, bounce: 0.8, neck: 1 };
+  /* ---------- Menu drop (flow) ---------- */
+  const SET = { speed: 22, bounce: 0.8, neck: 1 };
+  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+  const mix = (a, b, t) => a + (b - a) * t;
 
-const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
-const mix = (a, b, t) => a + (b - a) * t;
-
-class Spring {
-  x = 0; v = 0; to = 0;
-  step(dt, speed, bounce) {
-    this.v += (speed * speed * (this.to - this.x) - 2 * bounce * speed * this.v) * dt;
-    this.x += this.v * dt;
+  class Spring {
+    x = 0; v = 0; to = 0;
+    step(dt, speed, bounce) {
+      this.v += (speed * speed * (this.to - this.x) - 2 * bounce * speed * this.v) * dt;
+      this.x += this.v * dt;
+    }
+    still(near = 0.002) { return Math.abs(this.to - this.x) < near && Math.abs(this.v) < near * 20; }
+    stop() { this.x = this.to; this.v = 0; }
   }
-  still(near = 0.002) { return Math.abs(this.to - this.x) < near && Math.abs(this.v) < near * 20; }
-  stop() { this.x = this.to; this.v = 0; }
-}
 
-function edge(x, y, g) {
-  const a = Math.abs(x - g.x) - g.w / 2 + g.r;
-  const b = Math.abs(y - g.y) - g.h / 2 + g.r;
-  return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - g.r;
-}
-
-function both(x, y, drop, rest, neck) {
-  const a = edge(x, y, drop), b = edge(x, y, rest);
-  const near = Math.max(0, neck - Math.abs(a - b));
-  return Math.min(a, b) - near * near / 4 / neck;
-}
-
-function between(t, sag, lift, A, B) {
-  t = Math.max(t, 0);
-  const q = Math.min(t, 1), R = Math.min(A.w, A.h) / 2;
-  const down = B.y < A.y ? -1 : 1, less = 1 - 0.34 * q;
-  const w = mix(0.85 * R, B.w, t), h = mix(0.85 * R, B.h, t);
-  const y = mix(A.y, B.y, t), top = mix(A.y, B.y, 0.37 * q);
-  const early = clamp(t / 0.05 / Math.max(1, SET.neck));
-  const hang = Math.min(sag * Math.abs(B.y - A.y), Math.max(0, h / 2 - (y - top) * down));
-  return {
-    drop: { x: mix(A.x, B.x, t), y: y + hang * down, w, h, r: Math.min(B.r + hang, w / 2, h / 2) },
-    rest: { x: mix(A.x, B.x, 0.37 * q), y: top + lift * R * down, w: A.w * less, h: A.h * less, r: A.r * less },
-    neck: Math.max(0.001, SET.neck * R * 1.2 * early * (1 - clamp((t - 0.55) / 0.45))),
-  };
-}
-
-class Frost {
-  add(flow) {
-    this.flow = flow;
-    flow.el.insertAdjacentHTML('afterbegin', '<i class="cast"><svg><path/></svg></i><i class="pane"></i>');
-    [this.cast, this.pane] = flow.el.children;
-    new ResizeObserver(() => { flow.measure(); this.draw(); }).observe(flow.el.offsetParent);
+  function edge(x, y, g) {
+    const a = Math.abs(x - g.x) - g.w / 2 + g.r;
+    const b = Math.abs(y - g.y) - g.h / 2 + g.r;
+    return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - g.r;
   }
-  draw() {
-    const { el } = this.flow;
-    const { drop, rest, neck } = this.flow.shape;
-    const far = drop.w + drop.h + rest.w, points = [];
-    for (let i = 0; i < 240; i++) {
-      const a = i / 120 * Math.PI, c = Math.cos(a), s = Math.sin(a);
-      let r = far;
-      for (let j = 0; j < 40; j++) {
-        const d = both(drop.x + c * r, drop.y + s * r, drop, rest, neck);
-        r -= d;
-        if (d < 0.02) break;
+
+  function both(x, y, drop, rest, neck) {
+    const a = edge(x, y, drop), b = edge(x, y, rest);
+    const near = Math.max(0, neck - Math.abs(a - b));
+    return Math.min(a, b) - near * near / 4 / neck;
+  }
+
+  function between(t, sag, lift, A, B) {
+    t = Math.max(t, 0);
+    const q = Math.min(t, 1), R = Math.min(A.w, A.h) / 2;
+    const down = B.y < A.y ? -1 : 1, less = 1 - 0.34 * q;
+    const w = mix(0.85 * R, B.w, t), h = mix(0.85 * R, B.h, t);
+    const y = mix(A.y, B.y, t), top = mix(A.y, B.y, 0.37 * q);
+    const early = clamp(t / 0.05 / Math.max(1, SET.neck));
+    const hang = Math.min(sag * Math.abs(B.y - A.y), Math.max(0, h / 2 - (y - top) * down));
+    return {
+      drop: { x: mix(A.x, B.x, t), y: y + hang * down, w, h, r: Math.min(B.r + hang, w / 2, h / 2) },
+      rest: { x: mix(A.x, B.x, 0.37 * q), y: top + lift * R * down, w: A.w * less, h: A.h * less, r: A.r * less },
+      neck: Math.max(0.001, SET.neck * R * 1.2 * early * (1 - clamp((t - 0.55) / 0.45))),
+    };
+  }
+
+  class Frost {
+    add(flow) {
+      this.flow = flow;
+      flow.el.insertAdjacentHTML('afterbegin', '<i class="cast"><svg><path/></svg></i><i class="pane"></i>');
+      [this.cast, this.pane] = flow.el.children;
+      this.draw();
+    }
+    draw() {
+      const { drop, rest, neck } = this.flow.shape;
+      const far = drop.w + drop.h + rest.w, points = [];
+      for (let i = 0; i < 240; i++) {
+        const a = i / 120 * Math.PI, c = Math.cos(a), s = Math.sin(a);
+        let r = far;
+        for (let j = 0; j < 40; j++) {
+          const d = both(drop.x + c * r, drop.y + s * r, drop, rest, neck);
+          r -= d;
+          if (d < 0.02) break;
+        }
+        points.push((drop.x + c * r).toFixed(1) + ' ' + (drop.y + s * r).toFixed(1));
       }
-      points.push((drop.x + c * r).toFixed(1) + ' ' + (drop.y + s * r).toFixed(1));
+      const d = `M${points.join('L')}Z`;
+      const w = window.innerWidth, h = window.innerHeight;
+      this.pane.style.clipPath = `path("${d}")`;
+      this.cast.style.clipPath = `path(evenodd, "M0 0H${w}V${h}H0Z${d}")`;
+      this.cast.querySelector('path').setAttribute('d', d);
     }
-    const d = `M${points.join('L')}Z`;
-    const { clientWidth: w, clientHeight: h } = el.offsetParent;
-    for (const e of [this.cast, this.pane]) {
-      Object.assign(e.style, { left: -el.offsetLeft + 'px', top: -el.offsetTop + 'px', width: w + 'px', height: h + 'px' });
+  }
+
+  class Flow {
+    t = new Spring(); sag = new Spring(); lift = new Spring(); way = new Spring(); x = new Spring(); y = new Spring();
+    constructor(el, paint) {
+      this.el = el; this.paint = paint;
+      this.key = el.querySelector('.key-menu');
+      this.panel = el.querySelector('.panel');
+      this.measure();
+      paint.add(this);
+      this.key.addEventListener('pointerdown', e => {
+        if (!e.button && !this.open) this.turn(true);
+      });
+      el.addEventListener('keydown', e => this.keys(e));
+      el.addEventListener('focusout', e => { if (e.relatedTarget && !el.contains(e.relatedTarget)) this.turn(false); });
     }
-    this.pane.style.clipPath = `path("${d}")`;
-    this.cast.style.clipPath = `path(evenodd, "M0 0H${w}V${h}H0Z${d}")`;
-    this.cast.querySelector('path').setAttribute('d', d);
-  }
-}
+    get open() { return this.t.to === 1; }
 
-class Flow {
-  t = new Spring(); sag = new Spring(); lift = new Spring(); way = new Spring(); x = new Spring(); y = new Spring();
-  constructor(el, paint) {
-    this.el = el; this.paint = paint;
-    this.key = el.querySelector('.key-menu');
-    this.panel = el.querySelector('.panel');
-    paint.add(this);
-    this.measure();
-    this.key.addEventListener('pointerdown', e => {
-      if (!e.button && !this.open) this.turn(true);
-    });
-    el.addEventListener('keydown', e => this.keys(e));
-    el.addEventListener('focusout', e => { if (e.relatedTarget && !el.contains(e.relatedTarget)) this.turn(false); });
-  }
-  get open() { return this.t.to === 1; }
+    measure() {
+      const box = e => {
+        const r = e.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, r: Math.min(parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0, r.width / 2, r.height / 2) };
+      };
+      this.A = box(this.key);
+      this.B = box(this.panel);
+      this.put();
+    }
 
-  measure() {
-    const { el, key, panel } = this;
-    const box = e => {
-      const w = e.offsetWidth, h = e.offsetHeight;
-      return { x: el.offsetLeft + e.offsetLeft + w / 2, y: el.offsetTop + e.offsetTop + h / 2, w, h, r: Math.min(parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0, w / 2, h / 2) };
-    };
-    this.A = box(key); this.B = box(panel); this.put();
-  }
-  turn(on) {
-    if (this.open === on) return;
-    this.el.classList.toggle('live', on || this.t.x > 0.02);
-    this.t.to = this.way.to = on ? 1 : 0;
-    this.el.classList.toggle('open', on);
-    this.key.setAttribute('aria-expanded', on);
-    if (!on && this.panel.contains(document.activeElement)) document.activeElement.blur();
-    wake(this);
-  }
-  step(dt) {
-    const { t, sag, lift } = this, on = this.open;
-    t.step(dt, on ? SET.speed : SET.speed * 0.6, on ? SET.bounce : Math.min(1, SET.bounce + 0.03));
-    this.way.step(dt, 42, 1);
-    sag.to = on ? Math.max(0, 1.9 * t.v / SET.speed) : Math.max(0, -0.9 * t.v / SET.speed) * clamp(t.x) ** 1.6;
-    sag.step(dt, on ? 45 : 76, 1);
-    lift.to = on ? 0 : 1.6 * t.v / SET.speed;
-    lift.step(dt, 26, 0.8);
-    this.x.step(dt, 22, 0.7); this.y.step(dt, 22, 0.7);
-  }
-  rest() {
-    if (![this.t, this.sag, this.lift, this.way].every(s => s.still()) || !this.x.still(0.05) || !this.y.still(0.05)) return false;
-    for (const s of [this.t, this.sag, this.lift, this.way, this.x, this.y]) s.stop();
-    if (!this.open) this.el.classList.remove('live');
-    return true;
-  }
-  get shape() {
-    const { t, A, B, x, y } = this;
-    if (!t.x && !t.to) return { drop: A, rest: A, neck: 0.001 };
-    const s = between(t.x, this.sag.x, this.lift.x, A, B), d = s.drop;
-    s.drop = { ...d, x: d.x + x.x, y: d.y + y.x, w: d.w + Math.abs(x.x) * 0.5, h: d.h + Math.abs(y.x) * 0.5 };
-    return s;
-  }
-  put() {
-    const { drop, rest } = this.shape;
-    const { A, B, key, panel } = this;
-    const t = clamp(this.t.x), w = clamp(this.way.x);
-    const set = (e, x, y, sx, sy, seen, blur) => {
-      e.style.transform = Math.abs(x) + Math.abs(y) + Math.abs(sx - 1) + Math.abs(sy - 1) > 0.001
-        ? `translate(${x}px, ${y}px) scale(${sx}, ${sy})` : '';
-      e.style.opacity = seen;
-      e.style.filter = blur > 0.3 ? `blur(${blur}px)` : '';
-    };
-    const come = clamp((t - 0.3) / 0.7);
-    const leave = clamp((t - 0.77) / 0.2);
-    set(panel, drop.x - B.x, drop.y - B.y, drop.w / B.w, drop.h / B.h, mix(leave, come, w), 10 * (1 - t));
-    const k = mix(1 - 0.65 * t, 1, w);
-    set(key, rest.x - A.x, rest.y - A.y, k, k, mix((1 - t) ** 0.6, 1 - clamp(t / 0.2), w), w * Math.min(6, 30 * t));
-  }
-  keys(e) {
-    if (!this.open) return;
-    const all = [...this.panel.querySelectorAll('button')];
-    const at = all.indexOf(document.activeElement);
-    const by = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-    if (e.key === 'Escape') { this.turn(false); this.key.focus(); }
-    else if (by) { e.preventDefault(); all[(at + by + all.length) % all.length].focus(); }
-  }
-}
+    turn(on) {
+      if (this.open === on) return;
+      this.el.classList.toggle('live', on || this.t.x > 0.02);
+      this.t.to = this.way.to = on ? 1 : 0;
+      this.el.classList.toggle('open', on);
+      this.key.setAttribute('aria-expanded', on);
+      if (!on && this.panel.contains(document.activeElement)) document.activeElement.blur();
+      wake(this);
+    }
 
-const busy = new Set();
-let then = 0;
-function wake(it) {
-  if (!busy.size) { then = performance.now(); requestAnimationFrame(frame); }
-  busy.add(it);
-}
-function frame(now) {
-  const dt = clamp((now - then) / 1000, 0, 0.04);
-  then = now;
-  const paints = new Set();
-  for (const it of [...busy]) {
-    for (let i = 0; i < 10; i++) it.step(dt / 10);
-    if (it.rest()) busy.delete(it);
-    it.put?.(); paints.add(it.paint);
+    step(dt) {
+      const { t, sag, lift } = this, on = this.open;
+      t.step(dt, on ? SET.speed : SET.speed * 0.6, on ? SET.bounce : Math.min(1, SET.bounce + 0.03));
+      this.way.step(dt, 42, 1);
+      sag.to = on ? Math.max(0, 1.9 * t.v / SET.speed) : Math.max(0, -0.9 * t.v / SET.speed) * clamp(t.x) ** 1.6;
+      sag.step(dt, on ? 45 : 76, 1);
+      lift.to = on ? 0 : 1.6 * t.v / SET.speed;
+      lift.step(dt, 26, 0.8);
+      this.x.step(dt, 22, 0.7); this.y.step(dt, 22, 0.7);
+    }
+
+    rest() {
+      if (![this.t, this.sag, this.lift, this.way].every(s => s.still()) || !this.x.still(0.05) || !this.y.still(0.05)) return false;
+      for (const s of [this.t, this.sag, this.lift, this.way, this.x, this.y]) s.stop();
+      if (!this.open) this.el.classList.remove('live');
+      return true;
+    }
+
+    get shape() {
+      const { t, A, B, x, y } = this;
+      if (!t.x && !t.to) return { drop: A, rest: A, neck: 0.001 };
+      const s = between(t.x, this.sag.x, this.lift.x, A, B), d = s.drop;
+      s.drop = { ...d, x: d.x + x.x, y: d.y + y.x, w: d.w + Math.abs(x.x) * 0.5, h: d.h + Math.abs(y.x) * 0.5 };
+      return s;
+    }
+
+    put() {
+      const { drop, rest } = this.shape;
+      const { A, B, key, panel } = this;
+      const t = clamp(this.t.x), w = clamp(this.way.x);
+      const set = (e, x, y, sx, sy, seen, blur) => {
+        e.style.transform = Math.abs(x) + Math.abs(y) + Math.abs(sx - 1) + Math.abs(sy - 1) > 0.001
+          ? `translate(${x}px, ${y}px) scale(${sx}, ${sy})` : '';
+        e.style.opacity = seen;
+        e.style.filter = blur > 0.3 ? `blur(${blur}px)` : '';
+      };
+      const come = clamp((t - 0.3) / 0.7);
+      const leave = clamp((t - 0.77) / 0.2);
+      set(panel, drop.x - B.x, drop.y - B.y, drop.w / B.w, drop.h / B.h, mix(leave, come, w), 10 * (1 - t));
+      const k = mix(1 - 0.65 * t, 1, w);
+      set(key, rest.x - A.x, rest.y - A.y, k, k, mix((1 - t) ** 0.6, 1 - clamp(t / 0.2), w), w * Math.min(6, 30 * t));
+    }
+
+    keys(e) {
+      if (!this.open) return;
+      const all = [...this.panel.querySelectorAll('button')];
+      const at = all.indexOf(document.activeElement);
+      const by = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (e.key === 'Escape') { this.turn(false); this.key.focus(); }
+      else if (by) { e.preventDefault(); all[(at + by + all.length) % all.length].focus(); }
+    }
   }
-  for (const p of paints) p?.draw();
-  if (busy.size) requestAnimationFrame(frame);
-}
 
-const menuFrost = new Frost();
-const menuFlow = new Flow(document.getElementById('menuFlow'), menuFrost);
+  const busy = new Set();
+  let then = 0;
+  function wake(it) {
+    if (!busy.size) { then = performance.now(); requestAnimationFrame(frame); }
+    busy.add(it);
+  }
+  function frame(now) {
+    const dt = clamp((now - then) / 1000, 0, 0.04);
+    then = now;
+    const paints = new Set();
+    for (const it of [...busy]) {
+      for (let i = 0; i < 10; i++) it.step(dt / 10);
+      if (it.rest()) busy.delete(it);
+      it.put?.(); paints.add(it.paint);
+    }
+    for (const p of paints) p?.draw();
+    if (busy.size) requestAnimationFrame(frame);
+  }
 
-menuFlow.panel.addEventListener('click', (e) => {
-  const item = e.target.closest('button');
-  if (!item) return;
-  vibrate(10);
-  menuFlow.turn(false);
-  if (item.dataset.menu === 'history') openSheet(sheetHistory);
-  else if (item.dataset.menu === 'settings') openSheet(sheetSettings);
-});
+  const menuFrost = new Frost();
+  const menuFlow = new Flow(document.getElementById('menuFlow'), menuFrost);
 
-document.addEventListener('pointerdown', (e) => {
-  if (menuFlow.open && !menuFlow.el.contains(e.target)) menuFlow.turn(false);
-}, true);
+  menuFlow.panel.addEventListener('click', (e) => {
+    const item = e.target.closest('button');
+    if (!item) return;
+    vibrate(10);
+    menuFlow.turn(false);
+    if (item.dataset.menu === 'history') openSheet(sheetHistory);
+    else if (item.dataset.menu === 'settings') openSheet(sheetSettings);
+  });
+
+  document.addEventListener('pointerdown', (e) => {
+    if (menuFlow.open && !menuFlow.el.contains(e.target)) menuFlow.turn(false);
+  }, true);
+
+  window.addEventListener('resize', () => {
+    menuFlow.measure();
+    menuFrost.draw();
+  });
 
   historyClear.addEventListener('click', () => {
     vibrate(15); history = []; saveHistory(); renderHistory();
   });
 
-  /* Capsule */
+  /* ---------- Capsule ---------- */
   let capsuleIndex = 0;
   const indSpring = { at: 0, to: 0, speed: 0 };
   const indSize = { at: 38, to: 38, speed: 0 };
@@ -551,132 +557,4 @@ document.addEventListener('pointerdown', (e) => {
     const action = btn.dataset.action;
     switch (action) {
       case 'num':       inputNumber(btn.dataset.num); break;
-      case 'dot':       inputDot(); break;
-      case 'clear':     clearAll(); break;
-      case 'percent':   percent(); break;
-      case 'backspace': backspace(); break;
-      case 'op':        applyOperator(btn.dataset.op); break;
-      case 'equals':    equals(); break;
-      case 'sci':
-        sciMode = !sciMode;
-        document.body.classList.toggle('sci-mode', sciMode);
-        break;
-    }
-  });
-
-  window.addEventListener('keydown', (e) => {
-    const k = e.key;
-    if (/^[0-9]$/.test(k)) { vibrate(9); inputNumber(k); }
-    else if (k === '.' || k === ',') { vibrate(9); inputDot(); }
-    else if (k === '+') { vibrate(9); applyOperator('+'); }
-    else if (k === '-') { vibrate(9); applyOperator('−'); }
-    else if (k === '*') { vibrate(9); applyOperator('×'); }
-    else if (k === '/') { e.preventDefault(); vibrate(9); applyOperator('÷'); }
-    else if (k === 'Enter' || k === '=') { vibrate(14); equals(); }
-    else if (k === 'Escape') {
-      vibrate(9);
-      if (activeSheet) closeSheets();
-      else if (menuPill.classList.contains('open')) closeMenu();
-      else clearAll();
-    }
-    else if (k === 'Backspace') { vibrate(9); backspace(); }
-    else if (k === '%') { vibrate(9); percent(); }
-  });
-
-  /* Liquid press effect (spring physics) */
-  const spring = () => ({ at: 0, to: 0, speed: 0 });
-  const springs = new Map();
-
-  function getSprings(btn) {
-    if (!springs.has(btn)) {
-      springs.set(btn, { press: spring(), x: spring(), y: spring(), w: 0 });
-    }
-    return springs.get(btn);
-  }
-
-  function stepSpring(s) {
-    s.speed += (s.to - s.at) * 0.035 - s.speed * 0.18;
-    s.at += s.speed;
-    if (Math.abs(s.speed) < 0.001 && Math.abs(s.to - s.at) < 0.001) {
-      s.at = s.to; s.speed = 0;
-    }
-  }
-
-  let activeBtn = null, activePointerId = null, startX = 0, startY = 0;
-  const MAX_SHIFT = 10;
-
-  function applyTransform(btn) {
-    const sp = getSprings(btn);
-    if (!sp.w) {
-      const rect = btn.getBoundingClientRect();
-      sp.w = rect.width || 68;
-    }
-    const w = sp.w;
-    const grow = 1 + sp.press.at * 12 / w;
-    const far = Math.abs(sp.x.at) - Math.abs(sp.y.at);
-    const long = 1 + far * 1.2 / w;
-    btn.style.transform = `translate(${sp.x.at}px, ${sp.y.at}px) scale(${grow * long}, ${grow / long})`;
-    btn.style.setProperty('--light', (sp.press.at * 0.25).toFixed(3));
-  }
-
-  function tick() {
-    springs.forEach((sp, btn) => {
-      stepSpring(sp.press);
-      stepSpring(sp.x);
-      stepSpring(sp.y);
-      applyTransform(btn);
-    });
-
-
-    requestAnimationFrame(tick);
-  }
-  requestAnimationFrame(tick);
-
-  function pressStart(e) {
-    const closest = e.target.closest('.key, .round-btn, .conv-item');
-    if (!closest) return;
-    const btn = closest.classList.contains('conv-item')
-      ? closest.querySelector('.conv-icon')
-      : closest;
-    if (!btn) return;
-    activeBtn = btn;
-    activePointerId = e.pointerId;
-    startX = e.clientX;
-    startY = e.clientY;
-    const sp = getSprings(btn);
-    sp.w = 0; sp.press.to = 1;
-    try { btn.setPointerCapture(e.pointerId); } catch {}
-  }
-
-  function pressMove(e) {
-    if (!activeBtn || e.pointerId !== activePointerId) return;
-    const dx = e.clientX - startX;
-    const dy = e.clientY - startY;
-    const sp = getSprings(activeBtn);
-    sp.x.to = Math.tanh(dx / 80) * MAX_SHIFT;
-    sp.y.to = Math.tanh(dy / 80) * MAX_SHIFT;
-  }
-
-  function pressEnd(e) {
-    if (!activeBtn || (e && e.pointerId !== activePointerId)) return;
-    const btn = activeBtn;
-    const sp = getSprings(btn);
-    sp.press.to = 0; sp.x.to = 0; sp.y.to = 0;
-    activeBtn = null; activePointerId = null;
-  }
-
-  document.addEventListener('pointerdown', pressStart, { passive: true });
-  document.addEventListener('pointermove', pressMove, { passive: true });
-  document.addEventListener('pointerup', pressEnd, { passive: true });
-  document.addEventListener('pointercancel', pressEnd, { passive: true });
-
-  loadHistory();
-  updateDisplay();
-  placeIndicator(0, false);
-
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    });
-  }
-})();
+      case 'do
