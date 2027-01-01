@@ -557,4 +557,135 @@
     const action = btn.dataset.action;
     switch (action) {
       case 'num':       inputNumber(btn.dataset.num); break;
-      case 'do
+      case 'dot':       inputDot(); break;
+      case 'clear':     clearAll(); break;
+      case 'percent':   percent(); break;
+      case 'backspace': backspace(); break;
+      case 'op':        applyOperator(btn.dataset.op); break;
+      case 'equals':    equals(); break;
+      case 'sci':
+        sciMode = !sciMode;
+        document.body.classList.toggle('sci-mode', sciMode);
+        break;
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    const k = e.key;
+    if (/^[0-9]$/.test(k)) { vibrate(9); inputNumber(k); }
+    else if (k === '.' || k === ',') { vibrate(9); inputDot(); }
+    else if (k === '+') { vibrate(9); applyOperator('+'); }
+    else if (k === '-') { vibrate(9); applyOperator('−'); }
+    else if (k === '*') { vibrate(9); applyOperator('×'); }
+    else if (k === '/') { e.preventDefault(); vibrate(9); applyOperator('÷'); }
+    else if (k === 'Enter' || k === '=') { vibrate(14); equals(); }
+    else if (k === 'Escape') {
+      vibrate(9);
+      if (activeSheet) closeSheets();
+      else if (menuFlow.open) menuFlow.turn(false);
+      else clearAll();
+    }
+    else if (k === 'Backspace') { vibrate(9); backspace(); }
+    else if (k === '%') { vibrate(9); percent(); }
+  });
+
+  /* Liquid press effect (spring physics) */
+  const spring = () => ({ at: 0, to: 0, speed: 0 });
+  const springs = new Map();
+
+  function getSprings(btn) {
+    if (!springs.has(btn)) {
+      springs.set(btn, { press: spring(), x: spring(), y: spring(), w: 0 });
+    }
+    return springs.get(btn);
+  }
+
+  function stepSpring(s) {
+    s.speed += (s.to - s.at) * 0.035 - s.speed * 0.18;
+    s.at += s.speed;
+    if (Math.abs(s.speed) < 0.001 && Math.abs(s.to - s.at) < 0.001) {
+      s.at = s.to; s.speed = 0;
+    }
+  }
+
+  let activeBtn = null, activePointerId = null, startX = 0, startY = 0;
+  const MAX_SHIFT = 10;
+
+  function applyTransform(btn) {
+    const sp = getSprings(btn);
+    if (!sp.w) {
+      const rect = btn.getBoundingClientRect();
+      sp.w = rect.width || 68;
+    }
+    const w = sp.w;
+    const grow = 1 + sp.press.at * 12 / w;
+    const far = Math.abs(sp.x.at) - Math.abs(sp.y.at);
+    const long = 1 + far * 1.2 / w;
+    btn.style.transform = `translate(${sp.x.at}px, ${sp.y.at}px) scale(${grow * long}, ${grow / long})`;
+    btn.style.setProperty('--light', (sp.press.at * 0.25).toFixed(3));
+  }
+
+  function tick() {
+    springs.forEach((sp, btn) => {
+      stepSpring(sp.press);
+      stepSpring(sp.x);
+      stepSpring(sp.y);
+      applyTransform(btn);
+    });
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  function pressStart(e) {
+    const closest = e.target.closest('.key, .round-btn, .conv-item');
+    if (!closest) return;
+    const btn = closest.classList.contains('conv-item')
+      ? closest.querySelector('.conv-icon')
+      : closest;
+    if (!btn) return;
+    activeBtn = btn;
+    activePointerId = e.pointerId;
+    startX = e.clientX;
+    startY = e.clientY;
+    const sp = getSprings(btn);
+    sp.w = 0; sp.press.to = 1;
+    try { btn.setPointerCapture(e.pointerId); } catch {}
+  }
+
+  function pressMove(e) {
+    if (!activeBtn || e.pointerId !== activePointerId) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    const sp = getSprings(activeBtn);
+    sp.x.to = Math.tanh(dx / 80) * MAX_SHIFT;
+    sp.y.to = Math.tanh(dy / 80) * MAX_SHIFT;
+  }
+
+  function pressEnd(e) {
+    if (!activeBtn || (e && e.pointerId !== activePointerId)) return;
+    const btn = activeBtn;
+    const sp = getSprings(btn);
+    sp.press.to = 0; sp.x.to = 0; sp.y.to = 0;
+    activeBtn = null; activePointerId = null;
+  }
+
+  document.addEventListener('pointerdown', pressStart, { passive: true });
+  document.addEventListener('pointermove', pressMove, { passive: true });
+  document.addEventListener('pointerup', pressEnd, { passive: true });
+  document.addEventListener('pointercancel', pressEnd, { passive: true });
+
+  loadHistory();
+  updateDisplay();
+  placeIndicator(0, false);
+
+  window.addEventListener('load', () => {
+    menuFlow.measure();
+    menuFrost.draw();
+  });
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+})();
